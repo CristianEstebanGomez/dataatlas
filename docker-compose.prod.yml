@@ -1,0 +1,51 @@
+# Zero-cost public production overlay (Oracle Cloud Always Free ARM64 / any VPS + automatic Caddy HTTPS).
+# Notice postgis (imresamu/postgis:16-3.5-alpine) supports native linux/arm64 + linux/amd64!
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+
+services:
+  postgis:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  engine-python:
+    ports: !reset []
+
+  backend-java:
+    ports: !reset []
+
+  frontend:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: dataatlas-caddy
+    restart: unless-stopped
+    mem_limit: 96m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:

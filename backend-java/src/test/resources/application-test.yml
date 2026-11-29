@@ -1,0 +1,17 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+dataatlas:
+  engine-url: http://localhost:19999
+  jwt-secret: dataatlas-integration-test-secret-key-minimum-32-bytes
+  spatial-bootstrap: false
+  rate-limit:
+    enabled: false
+
+management:
+  tracing:
+    enabled: false

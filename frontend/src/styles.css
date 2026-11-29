@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --da-bg: #070d18;
+  --da-panel: #0e1726;
+  --da-panel-elevated: #142034;
+  --da-border: #1e2d44;
+  --da-accent: #14b8a6;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #070d18;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #070d18;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+  border: 2px solid #070d18;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--da-bg);
+  color: #f1f5f9;
+}
+
+button,
+a,
+select,
+input[type='checkbox'] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.maplibregl-canvas {
+  outline: none;
+}

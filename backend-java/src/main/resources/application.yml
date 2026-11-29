@@ -1,0 +1,58 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: dataatlas-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/dataatlas}
+    username: ${POSTGRES_USER:dataatlas}
+    password: ${POSTGRES_PASSWORD:dataatlas_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+  graphql:
+    graphiql:
+      enabled: true
+
+dataatlas:
+  engine-url: ${DATAATLAS_ENGINE_URL:http://localhost:8001}
+  jwt-secret: ${DATAATLAS_JWT_SECRET:dataatlas-dev-only-change-in-production-32bytes-minimum-secret}
+  cors-allowed-origins: ${DATAATLAS_CORS_ORIGINS:http://localhost:4200,http://localhost}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    read-per-minute: ${RATE_LIMIT_READ_PER_MIN:3000}
+    compute-per-minute: ${RATE_LIMIT_COMPUTE_PER_MIN:25}
+    write-per-minute: ${RATE_LIMIT_WRITE_PER_MIN:45}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    enabled: ${OTEL_TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      pythonEngine:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 3
+        ignoreExceptions:
+          - org.springframework.web.client.HttpClientErrorException

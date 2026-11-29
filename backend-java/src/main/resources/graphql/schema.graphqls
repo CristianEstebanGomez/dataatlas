@@ -1,0 +1,141 @@
+type Query {
+    catalog: CatalogResponse!
+    indicatorSeries(scope: String!, indicator: String!, year: Int): IndicatorSummaryResponse!
+    compareIndicators(scope: String!, xIndicator: String!, yIndicator: String!, year: Int): CompareIndicatorsResponse!
+    regions(scope: String!): [RegionSummary!]!
+    regionAtPoint(lat: Float!, lon: Float!): GeoLookupResult
+    savedReports: [SavedReportView!]!
+    ingestionRuns: [IngestionRunView!]!
+}
+
+type Mutation {
+    createSavedReport(input: CreateSavedReportInput!): SavedReportView!
+    deleteSavedReport(id: ID!): Boolean!
+}
+
+type DatasetCatalogItem {
+    datasetId: String!
+    title: String!
+    scope: String!
+    publisher: String!
+    license: String!
+    rowCount: Int!
+    minYear: Int!
+    maxYear: Int!
+}
+
+type IndicatorDefinition {
+    key: String!
+    label: String!
+    unit: String!
+    scope: String!
+    source: String!
+}
+
+type CatalogResponse {
+    datasets: [DatasetCatalogItem!]!
+    indicators: [IndicatorDefinition!]!
+    tables: [String!]!
+}
+
+type IndicatorPoint {
+    regionCode: String!
+    regionName: String!
+    year: Int!
+    value: Float!
+    yoyChangePct: Float
+    rank: Int
+}
+
+type IndicatorSummaryResponse {
+    scope: String!
+    indicator: String!
+    indicatorLabel: String!
+    unit: String!
+    selectedYear: Int!
+    dataSource: String!
+    queryMs: Float!
+    nationalOrEuAvg: Float
+    ranking: [IndicatorPoint!]!
+}
+
+type CorrelationPoint {
+    regionCode: String!
+    regionName: String!
+    xValue: Float!
+    yValue: Float!
+    quadrant: String!
+}
+
+type CompareIndicatorsResponse {
+    scope: String!
+    xIndicator: String!
+    yIndicator: String!
+    year: Int!
+    pearsonR: Float
+    slope: Float
+    points: [CorrelationPoint!]!
+}
+
+type RegionSummary {
+    regionCode: String!
+    regionName: String!
+    scope: String!
+    countryCode: String!
+    centroidLat: Float!
+    centroidLon: Float!
+    latestMetrics: [RegionMetricSlice!]!
+}
+
+type RegionMetricSlice {
+    indicator: String!
+    label: String!
+    unit: String!
+    year: Int!
+    value: Float!
+}
+
+type GeoLookupResult {
+    scope: String!
+    regionCode: String!
+    regionName: String!
+    countryCode: String!
+    areaKm2: Float!
+    engine: String!
+}
+
+type SavedReportView {
+    id: ID!
+    ownerUsername: String!
+    title: String!
+    scope: String!
+    xIndicator: String!
+    yIndicator: String!
+    chartType: String!
+    targetYear: Int!
+    sqlQuery: String
+    notes: String
+    createdAt: String!
+}
+
+input CreateSavedReportInput {
+    title: String!
+    scope: String!
+    xIndicator: String!
+    yIndicator: String!
+    chartType: String!
+    targetYear: Int!
+    sqlQuery: String
+    notes: String
+}
+
+type IngestionRunView {
+    id: ID!
+    dataset: String!
+    status: String!
+    spainRows: Int!
+    europeRows: Int!
+    durationMs: Float!
+    details: String!
+    syncedAt: String!
+}

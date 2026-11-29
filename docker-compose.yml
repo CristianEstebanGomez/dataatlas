@@ -1,0 +1,169 @@
+services:
+  postgis:
+    image: imresamu/postgis:16-3.5-alpine
+    container_name: dataatlas-db
+    restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 120
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dataatlas}
+      POSTGRES_USER: ${POSTGRES_USER:-dataatlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dataatlas_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - dataatlas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dataatlas} -d ${POSTGRES_DB:-dataatlas}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: dataatlas-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  engine-python:
+    build:
+      context: ./engine-python
+      dockerfile: Dockerfile
+    container_name: dataatlas-engine
+    restart: unless-stopped
+    mem_limit: 768m
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      POLARS_MAX_THREADS: "2"
+      DATA_MODE: ${DATA_MODE:-hybrid}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      COPILOT_DEMO_DAILY_LIMIT: ${COPILOT_DEMO_DAILY_LIMIT:-20}
+      COPILOT_ALLOW_PAID_SERVER_MODELS: ${COPILOT_ALLOW_PAID_SERVER_MODELS:-false}
+    ports:
+      - "8001:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend-java:
+    build:
+      context: ./backend-java
+      dockerfile: Dockerfile
+    container_name: dataatlas-backend
+    restart: unless-stopped
+    mem_limit: 640m
+    pids_limit: 160
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgis:5432/${POSTGRES_DB:-dataatlas}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-dataatlas}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-dataatlas_dev_password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      DATAATLAS_ENGINE_URL: http://engine-python:8001
+      DATAATLAS_JWT_SECRET: ${JWT_SECRET:-dataatlas-dev-only-change-in-production-32bytes-minimum-secret}
+      DATAATLAS_CORS_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://localhost}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_READ_PER_MIN: ${RATE_LIMIT_READ_PER_MIN:-3000}
+      RATE_LIMIT_COMPUTE_PER_MIN: ${RATE_LIMIT_COMPUTE_PER_MIN:-25}
+      RATE_LIMIT_WRITE_PER_MIN: ${RATE_LIMIT_WRITE_PER_MIN:-45}
+      OTEL_TRACING_ENABLED: ${OTEL_TRACING_ENABLED:-false}
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}/v1/traces
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx384m -XX:MaxMetaspaceSize=160m"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      engine-python:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dataatlas-frontend
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "4200:80"
+    depends_on:
+      backend-java:
+        condition: service_healthy
+
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    container_name: dataatlas-lgtm
+    profiles: ["obs"]
+    mem_limit: 1200m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+
+volumes:
+  dataatlas_pgdata:
