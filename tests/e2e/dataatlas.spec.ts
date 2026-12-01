@@ -84,7 +84,7 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
 
     // SQL Copilot & Injection Sandbox Block verification
     await page.goto('/sql-copilot');
-    await expect(page.getByText('AI Natural-Language to DuckDB SQL Studio')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pregunta a los datos' })).toBeVisible();
     await expect(page.getByText(/Query Results \([1-9]\d* rows\)/)).toBeVisible({ timeout: 15000 });
 
     const blockPromise = page.waitForResponse(

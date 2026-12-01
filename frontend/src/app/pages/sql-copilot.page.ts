@@ -18,21 +18,14 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
   standalone: true,
   imports: [DecimalPipe, NgClass, ReactiveFormsModule, EchartPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './sql-copilot.page.css',
   template: `
     <div class="space-y-4">
-      <!-- NL-to-SQL AI Header & Prompt -->
-      <div class="rounded-xl border border-slate-800 bg-[#0e1726] p-4 space-y-3">
+      <section class="atlas-question" aria-labelledby="question-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-base font-semibold text-white">AI Natural-Language to DuckDB SQL Studio</h1>
-              <span class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">
-                sqlglot AST + Locked DuckDB
-              </span>
-            </div>
-            <p class="text-xs text-slate-400 mt-0.5">
-              Bilingual ES/EN translator backed by OpenRouter :free / BYOK + deterministic offline fallback. Strictly read-only SELECT views.
-            </p>
+            <h1 id="question-title">Pregunta a los datos</h1>
+            <p>Escribe una pregunta sobre España o Europa y revisa los resultados junto con la consulta SQL.</p>
           </div>
           <button
             type="button"
@@ -44,7 +37,7 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
                 : 'border-slate-700 bg-[#08101d] hover:bg-slate-800 text-slate-300'
             "
           >
-            {{ api.openRouterByokKey().trim() ? 'BYOK Key Active' : 'OpenRouter & Schema Settings' }}
+            {{ api.openRouterByokKey().trim() ? 'Clave de OpenRouter activa' : 'Configurar OpenRouter' }}
           </button>
         </div>
 
@@ -82,24 +75,24 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
           </div>
         }
 
-        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div class="flex flex-wrap items-center gap-2">
           @for (p of presets; track p.label) {
             <button
               type="button"
               (click)="askPreset(p.scope, p.question)"
               [disabled]="loading()"
-              class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+              class="atlas-example"
             >
               {{ p.label }}
             </button>
           }
         </div>
 
-        <form [formGroup]="askForm" (ngSubmit)="askQuestion()" class="flex flex-col sm:flex-row gap-2 text-xs">
+        <form [formGroup]="askForm" (ngSubmit)="askQuestion()" class="flex flex-col sm:flex-row gap-2">
           <select
             aria-label="Query scope"
             formControlName="scope"
-            class="rounded-lg bg-[#08101d] border border-slate-700 px-3 py-2 text-slate-100 sm:w-44"
+            class="atlas-question-field sm:w-44"
           >
             <option value="spain_ccaa">España CCAA</option>
             <option value="europe">Europa UE</option>
@@ -108,27 +101,27 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
             type="text"
             aria-label="Natural language question"
             formControlName="question"
-            placeholder="Ask in Spanish or English (e.g. Comunidades con mayor salario y menor paro)..."
-            class="flex-1 rounded-lg bg-[#08101d] border border-slate-700 px-3 py-2 text-slate-100"
+            placeholder="¿Qué comunidades tienen mayor salario medio?"
+            class="atlas-question-field min-w-0 flex-1"
           />
           <button
             type="submit"
             [disabled]="loading() || askForm.invalid"
-            class="px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-semibold shrink-0 transition-colors"
+            class="atlas-question-submit shrink-0 disabled:opacity-50"
           >
-            {{ loading() ? 'Querying...' : 'Translate & Run SQL' }}
+            {{ loading() ? 'Consultando…' : 'Consultar datos' }}
           </button>
         </form>
 
         @if (answerSummary(); as ans) {
-          <div class="rounded-lg border border-teal-500/30 bg-teal-500/10 p-3 text-xs text-teal-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="rounded-lg border border-[#bcaad4] bg-white p-3 text-sm text-[#281a42] flex flex-wrap items-center justify-between gap-2">
             <span>{{ ans }}</span>
-            <span class="font-mono-num text-[11px] text-teal-300">
+            <span class="font-mono-num text-[11px] text-[#514960]">
               {{ providerMode() }} · {{ execMs() | number: '1.1-2' }}ms
             </span>
           </div>
         }
-      </div>
+      </section>
 
       <!-- Direct Read-Only DuckDB SQL Sandbox -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">

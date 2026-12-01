@@ -1,0 +1,49 @@
+.atlas-question {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3.2vw, 36px);
+  border: 1px solid #d5c9e6;
+  border-left: 5px solid #633978;
+  border-radius: 12px 12px 12px 3px;
+  background: #f0eafa;
+  color: #281a42;
+}
+
+.atlas-question h1 {
+  margin-bottom: 6px;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -.05em;
+  line-height: 1;
+}
+
+.atlas-question h1 + p {
+  max-width: 62ch;
+  color: #514960;
+}
+
+.atlas-example,
+.atlas-question-field {
+  padding: 8px 11px;
+  border: 1px solid #bcaad4;
+  border-radius: 6px;
+  background: #fffcf4;
+  color: #36264e;
+}
+
+.atlas-example:not(:disabled):hover {
+  border-color: #633978;
+  background: #e4d9f3;
+}
+
+.atlas-question-submit {
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: #281a42;
+  color: #fffaf0;
+  font-weight: 700;
+}
+
+.atlas-question-submit:not(:disabled):hover {
+  background: #4a2d68;
+}
