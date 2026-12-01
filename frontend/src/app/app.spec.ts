@@ -29,7 +29,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('DataAtlas');
-    expect(compiled.textContent).toContain('Spatial Atlas');
-    expect(compiled.textContent).toContain('NL→SQL Studio');
+    expect(compiled.textContent).toContain('Mapa');
+    expect(compiled.textContent).toContain('Consultas');
   });
 });

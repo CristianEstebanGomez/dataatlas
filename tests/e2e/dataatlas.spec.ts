@@ -14,16 +14,29 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/atlas');
 
+    for (const asset of ['worker', 'shared']) {
+      const response = await page.request.get(`/maplibre-gl-${asset}.mjs`);
+      expect(response.ok()).toBe(true);
+      expect(response.headers()['content-type']).toMatch(/javascript/i);
+    }
+
     await expect(page.getByText('DataAtlas', { exact: true })).toBeVisible();
-    await expect(page.getByText('Regional Ranking')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Ranking regional')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Madrid').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('app-echart-panel canvas').first()).toBeVisible({ timeout: 15000 });
 
-    // Trigger PostGIS ST_Contains lookup for Madrid coordinates
+    // Click a rendered polygon. The separate lookup button cannot detect a blank canvas.
+    const map = page.locator('app-choropleth-map .maplibregl-canvas');
+    const madrid = { x: 449, y: 105 };
+    await expect(async () => {
+      await map.hover({ position: { x: madrid.x - 1, y: madrid.y } });
+      await map.hover({ position: madrid });
+      await expect(page.getByText('Madrid (ES30)', { exact: true })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10000 });
     const geoPromise = page.waitForResponse(
       (res) => res.url().includes('/api/v1/geo/lookup') && res.status() === 200,
     );
-    await page.getByRole('button', { name: 'Test Madrid' }).click();
+    await map.click({ position: madrid });
     await geoPromise;
     await expect(page.getByText(/engine: postgis/i)).toBeVisible({ timeout: 10000 });
 
@@ -91,6 +104,9 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
 
     // Datasets & Benchmark
     await page.goto('/datasets');
+    await expect(page.getByRole('heading', { name: 'Fuentes de datos' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Salarios en el INE' })).toHaveAttribute('href', 'https://www.ine.es/jaxiT3/Tabla.htm?t=28191');
+    await expect(page.getByText('Fecha de la copia en el atlas', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('DuckDB Vectorized SQL')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Polars DataFrame Engine')).toBeVisible({ timeout: 15000 });
 

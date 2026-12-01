@@ -114,7 +114,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold text-white">Save Report (PostgreSQL JWT)</h2>
             <span class="text-[11px] font-mono-num text-teal-300">
-              {{ api.demoToken() ? 'JWT Ready' : 'Auto Demo JWT' }}
+              {{ api.demoToken() ? 'Sesión activa' : 'Se abrirá una sesión al guardar' }}
             </span>
           </div>
 

@@ -1,6 +1,16 @@
 # DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
 
-> Full-stack civic & macroeconomic analytics platform combining real official data from **INE Spain**, **Eurostat**, **World Bank**, and **EC GISCO borders** across **Angular 21 (MapLibre GL JS + ECharts + Apollo)**, **Java 21 (Spring Boot 4.1 + GraphQL `@BatchMapping` + PostGIS)**, and **Python 3.12 (FastAPI + DuckDB + Polars + `sqlglot` AST Sandbox + OpenPyXL)**.
+Compare wages, employment and housing prices across Spanish regions and European countries using public statistics.
+
+## What to try
+
+Open the atlas, click Madrid, change the year and download the result. The source page links to the original tables and shows the date of the bundled data.
+
+## How it works
+
+**Angular and MapLibre** draw the map and link a region selection to the **ECharts** time series. **Spring Boot** serves the public API and uses **PostGIS** for point-in-region queries. **FastAPI, DuckDB and Polars** query the public datasets in Parquet. The question-to-SQL assistant runs queries through a read-only SQL validator.
+
+[Run locally](#quickstart-docker-compose) · [Production deployment](docs/release.md)
 
 ---
 

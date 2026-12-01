@@ -21,76 +21,51 @@ import { AtlasApiService } from './core/atlas-api.service';
                   DataAtlas
                 </div>
                 <div class="text-[10px] font-mono-num uppercase tracking-wider text-[#475569]">
-                  GIS · DuckDB · Econometrics
+                  Atlas económico
                 </div>
               </div>
             </a>
 
-            <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-1 text-xs font-semibold">
+            <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-1 text-sm font-semibold">
               <a
                 routerLink="/atlas"
                 routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
                 class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
-                Spatial Atlas
+                Mapa
               </a>
               <a
                 routerLink="/builder"
                 routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
                 class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
-                Correlation Builder
+                Comparar indicadores
               </a>
               <a
                 routerLink="/sql-copilot"
                 routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
                 class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
-                NL→SQL Studio
+                Consultas
               </a>
               <a
                 routerLink="/datasets"
                 routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
                 class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
-                Datasets &amp; Benchmarks
+                Fuentes
               </a>
             </nav>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <div class="inline-flex rounded-lg border border-[#d8e2e7] bg-[#edf2f5] p-0.5" role="group" aria-label="Scope toggle">
-              <button
-                type="button"
-                (click)="api.scope.set('spain_ccaa')"
-                [class]="
-                  api.scope() === 'spain_ccaa'
-                    ? 'px-2.5 py-1 rounded-md bg-[#0d7480] text-white font-semibold cursor-pointer'
-                    : 'px-2.5 py-1 rounded-md text-[#475569] hover:text-[#12263a] font-medium cursor-pointer'
-                "
-              >
-                España · 19 CCAA
-              </button>
-              <button
-                type="button"
-                (click)="api.scope.set('europe')"
-                [class]="
-                  api.scope() === 'europe'
-                    ? 'px-2.5 py-1 rounded-md bg-[#0d7480] text-white font-semibold cursor-pointer'
-                    : 'px-2.5 py-1 rounded-md text-[#475569] hover:text-[#12263a] font-medium cursor-pointer'
-                "
-              >
-                Europa · Países UE
-              </button>
-            </div>
-
             @if (api.demoToken()) {
               <button
                 type="button"
                 (click)="api.logoutDemo()"
                 class="px-2.5 py-1.5 rounded-lg border border-[#bbf7d0] bg-[#ecfdf5] text-[#065f46] font-mono-num font-semibold cursor-pointer"
               >
-                JWT: {{ api.demoUsername() }} · Sign out
+                Cerrar sesión
               </button>
             } @else {
               <button
@@ -99,7 +74,7 @@ import { AtlasApiService } from './core/atlas-api.service';
                 (click)="loginDemo()"
                 class="px-3 py-1.5 rounded-lg bg-[#12263a] hover:bg-[#1e3a57] text-white font-semibold cursor-pointer"
               >
-                {{ loggingIn() ? 'Signing in...' : 'Demo JWT Login' }}
+                {{ loggingIn() ? 'Entrando…' : 'Iniciar sesión' }}
               </button>
             }
           </div>
@@ -112,8 +87,8 @@ import { AtlasApiService } from './core/atlas-api.service';
 
       <footer class="border-t border-[#d8e2e7] bg-white text-[11px] text-[#475569] py-2.5">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <span>DataAtlas — Public Data Intelligence · INE España, Eurostat, World Bank &amp; EC GISCO (Apache Parquet + PostGIS)</span>
-          <span class="font-mono-num">Angular 21 · Spring Boot 3.5 · FastAPI + DuckDB/Polars</span>
+          <span>Datos de INE, Eurostat y Banco Mundial · Cartografía de GISCO</span>
+          <a routerLink="/datasets" class="underline underline-offset-2">Ver fuentes</a>
         </div>
       </footer>
     </div>

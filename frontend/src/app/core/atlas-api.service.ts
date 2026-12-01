@@ -45,7 +45,6 @@ export class AtlasApiService {
   private readonly http = inject(HttpClient);
   private readonly apollo = inject(Apollo);
 
-  readonly scope = signal<ScopeType>('spain_ccaa');
   readonly demoToken = signal<string | null>(
     typeof localStorage !== 'undefined' ? localStorage.getItem('da_demo_jwt') : null,
   );

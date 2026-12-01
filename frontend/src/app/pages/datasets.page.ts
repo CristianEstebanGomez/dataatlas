@@ -1,5 +1,6 @@
-import { DecimalPipe, NgClass } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import * as echarts from 'echarts';
 import { AtlasApiService } from '../core/atlas-api.service';
 import {
@@ -13,63 +14,54 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 @Component({
   selector: 'app-datasets-page',
   standalone: true,
-  imports: [DecimalPipe, NgClass, EchartPanelComponent],
+  imports: [DatePipe, DecimalPipe, NgClass, RouterLink, EchartPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-4">
-      <!-- Dataset Catalog & Provenance -->
-      <div class="rounded-lg border border-[#d8e2e7] bg-white p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 class="font-display text-lg font-bold text-[#12263a]">
-              Public Dataset Catalog &amp; Live Synchronization
-            </h1>
-            <p class="text-xs text-[#475569]">
-              SSRF-pinned ETL pipelines normalizing INE España, Eurostat, World Bank &amp; EC GISCO into Parquet + PostGIS
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              (click)="triggerSync('all')"
-              [disabled]="syncing()"
-              class="px-3.5 py-1.5 rounded-lg bg-[#0d7480] hover:bg-[#095b65] disabled:opacity-50 text-white font-semibold transition-colors cursor-pointer"
-            >
-              {{ syncing() ? 'Syncing Official APIs...' : 'Run Live Sync (INE + Eurostat)' }}
-            </button>
-          </div>
+    <div class="space-y-10">
+      <section aria-labelledby="data-sources" class="space-y-6 border-y border-[#c6d5da] bg-white px-5 py-8 sm:px-8">
+        <div class="space-y-3">
+          <h1 id="data-sources" class="font-display text-3xl font-bold tracking-tight text-[#12263a] sm:text-4xl">Fuentes de datos</h1>
+          <p class="max-w-2xl text-sm leading-relaxed text-[#475569]">
+            Compara salarios, vivienda y empleo entre comunidades autónomas, o consulta indicadores de los países europeos disponibles.
+            Cada serie tiene sus propios años de cobertura.
+          </p>
+          <a routerLink="/atlas" class="inline-block font-semibold text-[#0b5e68] underline underline-offset-4">Abrir el mapa</a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        @if (catalogError()) {
+          <p role="alert" class="text-sm text-[#991b1b]">No se pudo cargar el catálogo de datos.</p>
+        } @else if (datasets().length === 0) {
+          <p role="status" class="text-sm text-[#475569]">Cargando las fuentes…</p>
+        }
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           @for (ds of datasets(); track ds.dataset_id) {
-            <div class="rounded-lg border border-[#d8e2e7] bg-[#f7f9fa] p-4 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-[#12263a]">{{ ds.title }}</span>
-                <span class="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded bg-[#e0f2f1] text-[#0b5e68] border border-[#b2dfdb] shrink-0">
-                  {{ ds.row_count }} rows
-                </span>
-              </div>
-              <div class="text-xs text-[#475569]">
-                Publisher: <strong class="text-[#12263a]">{{ ds.publisher }}</strong> · License: {{ ds.license }}
-              </div>
-              <div class="text-[11px] font-mono-num text-[#475569]">
-                Years {{ ds.min_year }}–{{ ds.max_year }} · {{ ds.indicators.join(', ') }}
-              </div>
-            </div>
+            <article class="space-y-2 border-t-2 border-[#0d7480] pt-4 text-sm text-[#475569]">
+              <h2 class="font-display text-xl font-bold text-[#12263a]">{{ ds.scope === 'spain_ccaa' ? 'España por comunidad autónoma' : 'Europa por país' }}</h2>
+              <p>{{ ds.min_year }}–{{ ds.max_year }} · {{ ds.row_count }} registros</p>
+              @if (ds.last_synced_at > 0) {
+                <p>Fecha de la copia en el atlas · {{ ds.last_synced_at * 1000 | date:'dd/MM/yyyy':'UTC' }}</p>
+              }
+              @if (ds.scope === 'spain_ccaa') {
+                <a class="mr-4 font-semibold text-[#0b5e68] underline underline-offset-4" href="https://www.ine.es/jaxiT3/Tabla.htm?t=28191">Salarios en el INE</a>
+                <a class="font-semibold text-[#0b5e68] underline underline-offset-4" href="https://www.ine.es/jaxiT3/Tabla.htm?t=80271">Vivienda en el INE</a>
+              } @else {
+                <a class="font-semibold text-[#0b5e68] underline underline-offset-4" href="https://ec.europa.eu/eurostat/databrowser/view/une_rt_a/default/table">Empleo en Eurostat</a>
+              }
+              <p class="text-xs">{{ ds.publisher }} · {{ ds.license }}</p>
+            </article>
           }
         </div>
-      </div>
+      </section>
 
       <!-- Columnar Engine Benchmark: DuckDB vs Polars -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-6 rounded-lg border border-[#d8e2e7] bg-white p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="font-display text-base font-bold text-[#12263a]">
-                Columnar Engine Benchmark (DuckDB vs Polars)
-              </h2>
+              <h2 class="font-display text-base font-bold text-[#12263a]">Rendimiento de las consultas</h2>
               <p class="text-[11px] text-[#475569]">
-                Live multi-pass aggregation latency over local Apache Arrow / Parquet lake
+                La misma agregación sobre los datos de España, medida con DuckDB y Polars.
               </p>
             </div>
             <button
@@ -78,7 +70,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               [disabled]="benching()"
               class="px-3 py-1.5 rounded-lg bg-[#12263a] hover:bg-[#1e3a57] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
-              {{ benching() ? 'Running...' : 'Run Engine Benchmark' }}
+              {{ benching() ? 'Midiendo…' : 'Volver a medir' }}
             </button>
           </div>
 
@@ -109,48 +101,22 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
         </div>
 
         <div class="xl:col-span-6 rounded-lg border border-[#d8e2e7] bg-white p-4 space-y-3">
-          <h2 class="font-display text-base font-bold text-[#12263a]">
-            Ingestion Audit Log &amp; API Consoles
-          </h2>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <a
-              href="http://localhost:8080/swagger-ui.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-lg border border-[#d8e2e7] bg-[#f7f9fa] hover:border-[#0d7480] p-2.5 text-center font-semibold text-[#0d7480]"
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-display text-base font-bold text-[#12263a]">Historial de actualizaciones</h2>
+            <button
+              type="button"
+              (click)="triggerSync('all')"
+              [disabled]="syncing()"
+              class="px-3 py-1.5 rounded bg-[#0d7480] hover:bg-[#095b65] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
-              Swagger UI
-            </a>
-            <a
-              href="http://localhost:8080/graphiql"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-lg border border-[#d8e2e7] bg-[#f7f9fa] hover:border-[#1d4ed8] p-2.5 text-center font-semibold text-[#1d4ed8]"
-            >
-              GraphiQL
-            </a>
-            <a
-              href="http://localhost:8001/docs"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-lg border border-[#d8e2e7] bg-[#f7f9fa] hover:border-[#b45309] p-2.5 text-center font-semibold text-[#b45309]"
-            >
-              FastAPI Docs
-            </a>
-            <a
-              href="http://localhost:3000"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded-lg border border-[#d8e2e7] bg-[#f7f9fa] hover:border-[#047857] p-2.5 text-center font-semibold text-[#047857]"
-            >
-              Grafana LGTM
-            </a>
+              {{ syncing() ? 'Actualizando…' : 'Consultar las fuentes' }}
+            </button>
           </div>
 
           <div class="space-y-1.5 max-h-[250px] overflow-y-auto pr-1 text-xs">
             @if (syncHistory().length === 0) {
               <div class="text-[#475569] py-6 text-center">
-                No on-demand live syncs triggered yet; running on bundled Parquet snapshots.
+                Esta instancia usa la copia incluida con el atlas. Aún no se ha solicitado una actualización.
               </div>
             } @else {
               @for (run of syncHistory(); track run.id) {
@@ -179,6 +145,7 @@ export class DatasetsPageComponent implements OnInit {
   private readonly api = inject(AtlasApiService);
 
   readonly datasets = signal<DatasetCatalogItem[]>([]);
+  readonly catalogError = signal(false);
   readonly benchmark = signal<BenchmarkResponse | null>(null);
   readonly syncHistory = signal<IngestionRunView[]>([]);
   readonly syncing = signal<boolean>(false);
@@ -224,6 +191,7 @@ export class DatasetsPageComponent implements OnInit {
       this.api.fetchSyncHistory(),
     ]);
     if (cat.status === 'fulfilled') this.datasets.set(cat.value.datasets);
+    this.catalogError.set(cat.status === 'rejected');
     if (bench.status === 'fulfilled') this.benchmark.set(bench.value);
     if (hist.status === 'fulfilled') this.syncHistory.set(hist.value);
   }

@@ -101,12 +101,13 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
             {
               id: 'atlas-bg',
               type: 'background',
-              paint: { 'background-color': '#ebf2f5' },
+              paint: { 'background-color': '#f5f0e2' },
             },
           ],
         },
         center: [-3.7, 40.2],
         zoom: 4.5,
+        scrollZoom: false,
       });
     } catch {
       this.webglUnavailable.set(true);
@@ -135,13 +136,13 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
             ['linear'],
             ['coalesce', ['get', 'intensity'], 0],
             0.0,
-            '#dceef0',
+            '#eee6fc',
             0.35,
-            '#7cc4cb',
+            '#cab4ef',
             0.7,
-            '#0d7480',
+            '#9469cb',
             1.0,
-            '#094d58',
+            '#522781',
           ],
           'fill-opacity': 0.9,
         },
@@ -163,7 +164,7 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
         source: 'regions',
         filter: ['==', ['get', 'region_code'], this.selectedRegionCode()],
         paint: {
-          'line-color': '#b45309',
+          'line-color': '#963724',
           'line-width': 2.6,
         },
       });
