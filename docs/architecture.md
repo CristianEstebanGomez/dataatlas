@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
     UI["Angular 21 Studio\nMapLibre GL · ECharts · Signals · Apollo"]
-    GW["Spring Boot 3.5 Gateway (Java 21)\nREST · GraphQL + BatchMapping · Demo JWT · RateLimit"]
+    GW["Spring Boot 4.1 Gateway (Java 21)\nREST · GraphQL + BatchMapping · Demo JWT · RateLimit"]
     PY["FastAPI Data Engine (Python 3.12)\nDuckDB · Polars · sqlglot · OpenPyXL · OpenRouter :free"]
     PG[("PostGIS 16-3.5 (ARM64/AMD64)\nRegions Geometries · Saved Reports · Sync Runs")]
     RD[("Redis 7\nRate Limits · GeoJSON/Query Cache · Copilot Quota")]

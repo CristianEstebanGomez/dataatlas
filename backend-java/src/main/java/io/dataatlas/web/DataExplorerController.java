@@ -12,6 +12,7 @@ import io.dataatlas.dto.EngineDtos.IngestionSyncPayload;
 import io.dataatlas.dto.EngineDtos.IngestionSyncResponse;
 import io.dataatlas.dto.EngineDtos.SqlQueryRequest;
 import io.dataatlas.dto.EngineDtos.SqlQueryResponse;
+import io.dataatlas.dto.EngineDtos.SqlVerifyResponse;
 import io.dataatlas.repo.IngestionRunRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -83,6 +84,11 @@ public class DataExplorerController {
     @PostMapping("/query/sql")
     public SqlQueryResponse executeSql(@Valid @RequestBody SqlQueryPayload body) {
         return engineClient.executeSql(new SqlQueryRequest(body.sql()));
+    }
+
+    @PostMapping("/query/sql/verify")
+    public SqlVerifyResponse verifySql(@Valid @RequestBody SqlQueryPayload body) {
+        return engineClient.verifySql(new SqlQueryRequest(body.sql()));
     }
 
     @GetMapping("/export")

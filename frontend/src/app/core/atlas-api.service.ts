@@ -13,9 +13,12 @@ import {
   IndicatorSummaryResponse,
   IngestionRunView,
   IngestionSyncResponse,
+  RegionCompareResponse,
+  RegressionExplainResponse,
   SavedReportView,
   ScopeType,
   SqlQueryResponse,
+  SqlVerifyResponse,
 } from './models';
 
 const GRAPHQL_REGIONS_QUERY = gql`
@@ -163,6 +166,62 @@ export class AtlasApiService {
 
   async executeSql(sql: string): Promise<SqlQueryResponse> {
     return firstValueFrom(this.http.post<SqlQueryResponse>('/api/v1/query/sql', { sql }));
+  }
+
+  async verifySql(sql: string): Promise<SqlVerifyResponse> {
+    return firstValueFrom(this.http.post<SqlVerifyResponse>('/api/v1/query/sql/verify', { sql }));
+  }
+
+  async compareRegionsAi(
+    scope: ScopeType,
+    regionA: string,
+    regionB: string,
+    year?: number | null,
+    question?: string | null,
+    model?: string | null,
+  ): Promise<RegionCompareResponse> {
+    const byok = this.openRouterByokKey().trim();
+    const headers = byok ? new HttpHeaders({ 'X-OpenRouter-Key': byok }) : undefined;
+    return firstValueFrom(
+      this.http.post<RegionCompareResponse>(
+        '/api/v1/agent/compare-regions',
+        {
+          scope,
+          region_a: regionA,
+          region_b: regionB,
+          year: year ?? undefined,
+          question: question || undefined,
+          model: model || this.selectedModel(),
+        },
+        headers ? { headers } : {},
+      ),
+    );
+  }
+
+  async explainRegressionAi(
+    scope: ScopeType,
+    xIndicator: string,
+    yIndicator: string,
+    year?: number | null,
+    question?: string | null,
+    model?: string | null,
+  ): Promise<RegressionExplainResponse> {
+    const byok = this.openRouterByokKey().trim();
+    const headers = byok ? new HttpHeaders({ 'X-OpenRouter-Key': byok }) : undefined;
+    return firstValueFrom(
+      this.http.post<RegressionExplainResponse>(
+        '/api/v1/agent/explain-regression',
+        {
+          scope,
+          x_indicator: xIndicator,
+          y_indicator: yIndicator,
+          year: year ?? undefined,
+          question: question || undefined,
+          model: model || this.selectedModel(),
+        },
+        headers ? { headers } : {},
+      ),
+    );
   }
 
   async fetchAgentStatus(): Promise<CopilotStatusResponse> {

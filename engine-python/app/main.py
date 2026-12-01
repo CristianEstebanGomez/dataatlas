@@ -18,17 +18,24 @@ from app.models import (
     IndicatorSummaryResponse,
     IngestionSyncRequest,
     IngestionSyncResponse,
+    RegionCompareRequest,
+    RegionCompareResponse,
+    RegressionExplainRequest,
+    RegressionExplainResponse,
     ScopeType,
     SqlQueryRequest,
     SqlQueryResponse,
+    SqlVerifyResponse,
 )
 from app.services.data_store import DataStoreService
 from app.services.nl2sql_service import Nl2SqlService
-from app.services.sql_sandbox import SqlValidationError, execute_sandboxed_duckdb
+from app.services.regional_ai import RegionalAiService
+from app.services.sql_sandbox import SqlValidationError, execute_sandboxed_duckdb, validate_safe_sql
 
 settings = get_settings()
 store = DataStoreService(settings)
 nl2sql_service = Nl2SqlService(settings, store)
+regional_ai_service = RegionalAiService(settings, store, nl2sql_service)
 
 _SQL_SEMAPHORE = threading.BoundedSemaphore(6)
 _SYNC_SEMAPHORE = threading.BoundedSemaphore(1)
@@ -185,3 +192,49 @@ def ingest_sync(req: IngestionSyncRequest) -> IngestionSyncResponse:
         return store.sync_live(dataset=req.dataset)
     finally:
         _SYNC_SEMAPHORE.release()
+
+
+@app.post("/engine/query/sql/verify", response_model=SqlVerifyResponse)
+def verify_sql(req: SqlQueryRequest) -> SqlVerifyResponse:
+    checks = [
+        "sqlglot AST single-SELECT inspect",
+        "Approved Parquet views only",
+        "No DML/DDL/file functions",
+    ]
+    try:
+        sanitized = validate_safe_sql(req.sql)
+        return SqlVerifyResponse(valid=True, sanitized_sql=sanitized, checks=checks)
+    except SqlValidationError as exc:
+        return SqlVerifyResponse(valid=False, rejection_reason=str(exc), checks=checks)
+
+
+@app.post("/engine/agent/compare-regions", response_model=RegionCompareResponse)
+def compare_regions_ai(
+    req: RegionCompareRequest,
+    x_openrouter_key: str | None = Header(default=None),
+    x_client_id: str | None = Header(default=None),
+) -> RegionCompareResponse:
+    if not _SQL_SEMAPHORE.acquire(timeout=2.0):
+        raise HTTPException(status_code=429, detail="AI analyst queue busy; please retry shortly.")
+    try:
+        return regional_ai_service.compare_regions(req=req, byok_key=x_openrouter_key, client_id=x_client_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    finally:
+        _SQL_SEMAPHORE.release()
+
+
+@app.post("/engine/agent/explain-regression", response_model=RegressionExplainResponse)
+def explain_regression_ai(
+    req: RegressionExplainRequest,
+    x_openrouter_key: str | None = Header(default=None),
+    x_client_id: str | None = Header(default=None),
+) -> RegressionExplainResponse:
+    if not _SQL_SEMAPHORE.acquire(timeout=2.0):
+        raise HTTPException(status_code=429, detail="AI analyst queue busy; please retry shortly.")
+    try:
+        return regional_ai_service.explain_regression(req=req, byok_key=x_openrouter_key, client_id=x_client_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    finally:
+        _SQL_SEMAPHORE.release()

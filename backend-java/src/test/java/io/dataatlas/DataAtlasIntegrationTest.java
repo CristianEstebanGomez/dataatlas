@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.dataatlas.client.PythonEngineClient;
 import io.dataatlas.dto.EngineDtos.CatalogResponse;
 import io.dataatlas.dto.EngineDtos.CompareIndicatorsResponse;
@@ -23,14 +23,20 @@ import io.dataatlas.dto.EngineDtos.DatasetCatalogItem;
 import io.dataatlas.dto.EngineDtos.IndicatorDefinition;
 import io.dataatlas.dto.EngineDtos.IndicatorPoint;
 import io.dataatlas.dto.EngineDtos.IndicatorSummaryResponse;
+import io.dataatlas.dto.EngineDtos.OutlierRegionItem;
+import io.dataatlas.dto.EngineDtos.RegionCompareResponse;
+import io.dataatlas.dto.EngineDtos.RegionScorecardItem;
+import io.dataatlas.dto.EngineDtos.RegressionExplainResponse;
 import io.dataatlas.dto.EngineDtos.SqlQueryResponse;
+import io.dataatlas.dto.EngineDtos.SqlVerifyResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpHeaders;
@@ -56,7 +62,7 @@ class DataAtlasIntegrationTest {
     static PostgreSQLContainer<?> postgis = new PostgreSQLContainer<>(
             DockerImageName.parse("imresamu/postgis:16-3.5-alpine")
                     .asCompatibleSubstituteFor("postgres")
-    );
+    ).withStartupTimeout(Duration.ofMinutes(3));
 
     @Autowired
     private MockMvc mockMvc;
@@ -165,6 +171,49 @@ class DataAtlasIntegrationTest {
                         null
                 )
         );
+
+        when(pythonEngineClient.verifySql(any())).thenAnswer(inv -> {
+            io.dataatlas.dto.EngineDtos.SqlQueryRequest req = inv.getArgument(0);
+            if (req.sql().toUpperCase().contains("DROP")) {
+                return new SqlVerifyResponse(false, null, "Only SELECT statements are permitted.", List.of("AST check"));
+            }
+            return new SqlVerifyResponse(true, req.sql(), null, List.of("AST check"));
+        });
+
+        when(pythonEngineClient.compareRegionsAi(any(), nullable(String.class), nullable(String.class)))
+                .thenReturn(new RegionCompareResponse(
+                        "spain_ccaa",
+                        "ES30",
+                        "Madrid",
+                        "ES51",
+                        "Cataluña",
+                        2024,
+                        "Madrid vs Cataluña (2024)",
+                        "Madrid leads on gross wages while Cataluña maintains slightly lower effort ratio.",
+                        List.of(new RegionScorecardItem("avg_annual_salary_eur", "Salario", "EUR", 33100.0, 31200.0, 6.09, "Madrid")),
+                        "Benchmark industrial productivity.",
+                        "deterministic-economist",
+                        "regional-economist-polars-v1",
+                        1.4
+                ));
+
+        when(pythonEngineClient.explainRegressionAi(any(), nullable(String.class), nullable(String.class)))
+                .thenReturn(new RegressionExplainResponse(
+                        "spain_ccaa",
+                        "Salario Medio Anual",
+                        "Índice Precio Vivienda (IPV)",
+                        2024,
+                        0.74,
+                        0.55,
+                        0.0021,
+                        "Strong positive fit",
+                        "Madrid and Baleares sit above trendline due to tight supply.",
+                        List.of(new OutlierRegionItem("ES30", "Madrid", 33100.0, 91.2, 85.0, 6.2, "above-trend")),
+                        "Target affordable supply.",
+                        "deterministic-economist",
+                        "ols-residual-analyst-v1",
+                        1.7
+                ));
     }
 
     private String loginDemoJwt() throws Exception {
@@ -273,5 +322,32 @@ class DataAtlasIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.provider_mode").value("deterministic-nl2sql"))
                 .andExpect(jsonPath("$.row_count").value(1));
+
+        mockMvc.perform(post("/api/v1/query/sql/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sql":"DROP TABLE spain_ccaa_metrics"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(false))
+                .andExpect(jsonPath("$.rejection_reason").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/agent/compare-regions")
+                        .header("X-OpenRouter-Key", "sk-or-test-da")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"scope":"spain_ccaa","region_a":"ES30","region_b":"ES51","question":"Wage balance"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.region_a_name").value("Madrid"))
+                .andExpect(jsonPath("$.scorecards[0].leader").value("Madrid"));
+
+        mockMvc.perform(post("/api/v1/agent/explain-regression")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"scope":"spain_ccaa","x_indicator":"avg_annual_salary_eur","y_indicator":"house_price_index"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outliers[0].region_name").value("Madrid"));
     }
 }

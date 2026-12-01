@@ -29,7 +29,7 @@ dataatlas:
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     read-per-minute: ${RATE_LIMIT_READ_PER_MIN:3000}
-    compute-per-minute: ${RATE_LIMIT_COMPUTE_PER_MIN:25}
+    compute-per-minute: ${RATE_LIMIT_COMPUTE_PER_MIN:120}
     write-per-minute: ${RATE_LIMIT_WRITE_PER_MIN:45}
 
 management:
@@ -38,12 +38,15 @@ management:
       exposure:
         include: health,info,prometheus
   tracing:
-    enabled: ${OTEL_TRACING_ENABLED:false}
+    export:
+      enabled: ${OTEL_TRACING_ENABLED:false}
     sampling:
       probability: 1.0
-  otlp:
+  opentelemetry:
     tracing:
-      endpoint: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+      export:
+        otlp:
+          endpoint: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
 
 resilience4j:
   circuitbreaker:

@@ -11,8 +11,13 @@ import io.dataatlas.dto.EngineDtos.GeoJsonResponse;
 import io.dataatlas.dto.EngineDtos.IndicatorSummaryResponse;
 import io.dataatlas.dto.EngineDtos.IngestionSyncPayload;
 import io.dataatlas.dto.EngineDtos.IngestionSyncResponse;
+import io.dataatlas.dto.EngineDtos.RegionComparePayload;
+import io.dataatlas.dto.EngineDtos.RegionCompareResponse;
+import io.dataatlas.dto.EngineDtos.RegressionExplainPayload;
+import io.dataatlas.dto.EngineDtos.RegressionExplainResponse;
 import io.dataatlas.dto.EngineDtos.SqlQueryRequest;
 import io.dataatlas.dto.EngineDtos.SqlQueryResponse;
+import io.dataatlas.dto.EngineDtos.SqlVerifyResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -175,5 +180,55 @@ public class PythonEngineClient {
                 .body(payload)
                 .retrieve()
                 .body(IngestionSyncResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public SqlVerifyResponse verifySql(SqlQueryRequest request) {
+        return restClient.post()
+                .uri("/engine/query/sql/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(SqlVerifyResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public RegionCompareResponse compareRegionsAi(RegionComparePayload payload, String byokKey, String clientId) {
+        return restClient.post()
+                .uri("/engine/agent/compare-regions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .headers(headers -> {
+                    if (byokKey != null && !byokKey.isBlank()) {
+                        headers.set("X-OpenRouter-Key", byokKey);
+                    }
+                    if (clientId != null && !clientId.isBlank()) {
+                        headers.set("X-Client-Id", clientId);
+                    }
+                })
+                .body(payload)
+                .retrieve()
+                .body(RegionCompareResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public RegressionExplainResponse explainRegressionAi(
+            RegressionExplainPayload payload,
+            String byokKey,
+            String clientId
+    ) {
+        return restClient.post()
+                .uri("/engine/agent/explain-regression")
+                .contentType(MediaType.APPLICATION_JSON)
+                .headers(headers -> {
+                    if (byokKey != null && !byokKey.isBlank()) {
+                        headers.set("X-OpenRouter-Key", byokKey);
+                    }
+                    if (clientId != null && !clientId.isBlank()) {
+                        headers.set("X-Client-Id", clientId);
+                    }
+                })
+                .body(payload)
+                .retrieve()
+                .body(RegressionExplainResponse.class);
     }
 }

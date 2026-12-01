@@ -20,22 +20,24 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
   template: `
     <div class="space-y-4">
       <!-- Top Control Bar -->
-      <div class="rounded-xl border border-slate-800 bg-[#0e1726] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="border-y border-[#c6d5da] bg-white py-3 px-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center rounded-lg bg-[#08101d] p-0.5 border border-slate-800 text-xs font-medium">
+          <div role="group" aria-label="Map coverage" class="flex flex-wrap items-center bg-[#edf2f5] p-0.5 text-xs font-medium">
             <button
               type="button"
               (click)="setScope('spain_ccaa')"
+              [attr.aria-pressed]="scope() === 'spain_ccaa'"
               class="px-3 py-1.5 rounded-md transition-colors"
-              [ngClass]="scope() === 'spain_ccaa' ? 'bg-teal-500 text-slate-950 font-semibold' : 'text-slate-300 hover:text-white'"
+              [ngClass]="scope() === 'spain_ccaa' ? 'bg-[#0d6671] text-white font-semibold' : 'text-[#334155] hover:bg-[#dce7eb]'"
             >
               España · 19 CCAA
             </button>
             <button
               type="button"
               (click)="setScope('europe')"
+              [attr.aria-pressed]="scope() === 'europe'"
               class="px-3 py-1.5 rounded-md transition-colors"
-              [ngClass]="scope() === 'europe' ? 'bg-teal-500 text-slate-950 font-semibold' : 'text-slate-300 hover:text-white'"
+              [ngClass]="scope() === 'europe' ? 'bg-[#0d6671] text-white font-semibold' : 'text-[#334155] hover:bg-[#dce7eb]'"
             >
               Europa · Países UE
             </button>
@@ -46,7 +48,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             id="atlas-indicator-select"
             [value]="selectedIndicator()"
             (change)="onIndicatorChange($event)"
-            class="rounded-lg bg-[#08101d] border border-slate-700 px-3 py-1.5 text-xs text-slate-100"
+            class="max-w-full bg-white border border-[#c6d5da] px-3 py-1.5 text-xs text-[#12263a]"
           >
             @for (ind of scopedIndicators(); track ind.key) {
               <option [value]="ind.key">{{ ind.label }} ({{ ind.unit }})</option>
@@ -62,8 +64,8 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
                   class="px-2 py-1 rounded text-xs font-mono-num transition-colors"
                   [ngClass]="
                     sum.selected_year === yr
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                      : 'bg-[#08101d] text-slate-400 hover:text-slate-200 border border-slate-800'
+                      ? 'bg-[#e0f2f1] text-[#0b5e68] border border-[#a5d6d3]'
+                      : 'bg-white text-[#475569] hover:text-[#12263a] border border-[#d8e2e7]'
                   "
                 >
                   {{ yr }}
@@ -75,19 +77,19 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
           @if (summary(); as sum) {
-            <span class="px-2 py-1 rounded bg-teal-500/15 text-teal-300 font-mono-num uppercase">
+            <span class="text-[#0b5e68] font-mono-num uppercase">
               {{ sum.data_source }} · {{ sum.query_ms | number: '1.1-2' }}ms
             </span>
           }
           <a
             [href]="api.exportUrl('csv', scope(), selectedIndicator(), selectedYear())"
-            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono-num"
+            class="px-2.5 py-1 border border-[#c6d5da] hover:bg-[#edf2f5] text-[#12263a] font-mono-num"
           >
             Export CSV
           </a>
           <a
             [href]="api.exportUrl('xlsx', scope(), selectedIndicator(), selectedYear())"
-            class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-500/30 font-mono-num"
+            class="px-2.5 py-1 bg-[#e0f2f1] hover:bg-[#c9e8e5] text-[#0b5e68] border border-[#a5d6d3] font-mono-num"
           >
             Excel .xlsx
           </a>

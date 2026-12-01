@@ -1,6 +1,6 @@
 # DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
 
-> Full-stack civic & macroeconomic analytics platform combining real official data from **INE Spain**, **Eurostat**, **World Bank**, and **EC GISCO borders** across **Angular 21 (MapLibre GL JS + ECharts + Apollo)**, **Java 21 (Spring Boot 3.5 + GraphQL `@BatchMapping` + PostGIS)**, and **Python 3.12 (FastAPI + DuckDB + Polars + `sqlglot` AST Sandbox + OpenPyXL)**.
+> Full-stack civic & macroeconomic analytics platform combining real official data from **INE Spain**, **Eurostat**, **World Bank**, and **EC GISCO borders** across **Angular 21 (MapLibre GL JS + ECharts + Apollo)**, **Java 21 (Spring Boot 4.1 + GraphQL `@BatchMapping` + PostGIS)**, and **Python 3.12 (FastAPI + DuckDB + Polars + `sqlglot` AST Sandbox + OpenPyXL)**.
 
 ---
 
@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     UI["Angular 21 Studio\nMapLibre GL Choropleth · ECharts · Apollo"]
-    GW["Spring Boot 3.5 Gateway (Java 21)\nREST · GraphQL @BatchMapping · Demo JWT · RateLimit"]
+    GW["Spring Boot 4.1 Gateway (Java 21)\nREST · GraphQL @BatchMapping · Demo JWT · RateLimit"]
     PY["FastAPI Engine (Python 3.12)\nDuckDB · Polars · sqlglot AST · OpenPyXL · OpenRouter :free"]
     PG[("PostGIS 16-3.5 (ARM64/AMD64)\nST_Contains Spatial · Saved Reports · Ingestion Audit")]
     RD[("Redis 7\nRate Limiting · Query Cache · Daily Quotas")]

@@ -172,3 +172,47 @@ def test_nl2sql_deterministic_and_openrouter_byok_and_quota_guard() -> None:
     )
     assert res2.provider_mode == "deterministic-nl2sql"
     assert res2.fallback_reason is not None and "quota" in res2.fallback_reason.lower()
+
+
+def test_sql_verify_and_regional_ai_compare_and_regression_explain() -> None:
+    blocked = client.post("/engine/query/sql/verify", json={"sql": "DROP TABLE spain_ccaa_metrics"})
+    assert blocked.status_code == 200
+    assert blocked.json()["valid"] is False
+    assert blocked.json()["rejection_reason"] is not None
+
+    valid = client.post(
+        "/engine/query/sql/verify",
+        json={"sql": "SELECT region_name, avg_annual_salary_eur FROM spain_ccaa_metrics WHERE year = 2024"},
+    )
+    assert valid.status_code == 200
+    assert valid.json()["valid"] is True
+    assert "LIMIT 100" in valid.json()["sanitized_sql"]
+
+    cmp_ai = client.post(
+        "/engine/agent/compare-regions",
+        json={
+            "scope": "spain_ccaa",
+            "region_a": "ES30",
+            "region_b": "ES51",
+            "question": "Which region has stronger wage vs housing balance?",
+        },
+    )
+    assert cmp_ai.status_code == 200
+    cmp_body = cmp_ai.json()
+    assert cmp_body["region_a_name"] == "Madrid"
+    assert len(cmp_body["scorecards"]) >= 4
+    assert cmp_body["headline"]
+
+    reg_ai = client.post(
+        "/engine/agent/explain-regression",
+        json={
+            "scope": "spain_ccaa",
+            "x_indicator": "avg_annual_salary_eur",
+            "y_indicator": "house_price_index",
+            "question": "Which regions over-index on housing price?",
+        },
+    )
+    assert reg_ai.status_code == 200
+    reg_body = reg_ai.json()
+    assert len(reg_body["outliers"]) >= 2
+    assert reg_body["r_squared"] is not None

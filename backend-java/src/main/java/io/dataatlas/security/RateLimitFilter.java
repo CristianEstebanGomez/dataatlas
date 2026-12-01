@@ -68,6 +68,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         if (path.startsWith("/api/v1/query/sql")
                 || path.startsWith("/api/v1/agent/ask")
+                || path.startsWith("/api/v1/agent/compare-regions")
+                || path.startsWith("/api/v1/agent/explain-regression")
                 || path.startsWith("/api/v1/ingest/sync")
                 || path.startsWith("/api/v1/benchmark")
                 || path.startsWith("/api/v1/export")) {

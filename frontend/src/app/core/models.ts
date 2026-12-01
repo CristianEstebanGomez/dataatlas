@@ -207,3 +207,63 @@ export interface IngestionRunView {
   details: string;
   syncedAt: string;
 }
+
+export interface SqlVerifyResponse {
+  valid: boolean;
+  sanitized_sql?: string | null;
+  rejection_reason?: string | null;
+  checks: string[];
+}
+
+export interface RegionScorecardItem {
+  indicator: string;
+  label: string;
+  unit: string;
+  value_a?: number | null;
+  value_b?: number | null;
+  delta_pct?: number | null;
+  leader: string;
+}
+
+export interface RegionCompareResponse {
+  scope: ScopeType;
+  region_a_code: string;
+  region_a_name: string;
+  region_b_code: string;
+  region_b_name: string;
+  year: number;
+  headline: string;
+  analysis: string;
+  scorecards: RegionScorecardItem[];
+  takeaway: string;
+  provider_mode: 'openrouter-server' | 'openrouter-byok' | 'deterministic-economist';
+  model: string;
+  compute_ms: number;
+}
+
+export interface OutlierRegionItem {
+  region_code: string;
+  region_name: string;
+  x_value: number;
+  y_value: number;
+  predicted_y: number;
+  residual: number;
+  status: 'above-trend' | 'below-trend';
+}
+
+export interface RegressionExplainResponse {
+  scope: ScopeType;
+  x_label: string;
+  y_label: string;
+  year: number;
+  pearson_r?: number | null;
+  r_squared?: number | null;
+  slope?: number | null;
+  headline: string;
+  analysis: string;
+  outliers: OutlierRegionItem[];
+  takeaway: string;
+  provider_mode: 'openrouter-server' | 'openrouter-byok' | 'deterministic-economist';
+  model: string;
+  compute_ms: number;
+}

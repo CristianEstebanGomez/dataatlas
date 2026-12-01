@@ -14,7 +14,7 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/atlas');
 
-    await expect(page.getByText('DataAtlas')).toBeVisible();
+    await expect(page.getByText('DataAtlas', { exact: true })).toBeVisible();
     await expect(page.getByText('Regional Ranking')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Madrid').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('app-echart-panel canvas').first()).toBeVisible({ timeout: 15000 });
@@ -28,13 +28,14 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await expect(page.getByText(/engine: postgis/i)).toBeVisible({ timeout: 10000 });
 
     // Switch scope to Europe and back to Spain CCAA
-    await page.getByRole('button', { name: 'Europa · Países UE' }).click();
+    const coverage = page.getByRole('group', { name: 'Map coverage' });
+    await coverage.getByRole('button', { name: 'Europa · Países UE', exact: true }).click();
     await expect(page.getByText('Alemania').first()).toBeVisible({ timeout: 15000 });
-    await page.getByRole('button', { name: 'España · 19 CCAA' }).click();
+    await coverage.getByRole('button', { name: 'España · 19 CCAA', exact: true }).click();
     await expect(page.getByText('Madrid').first()).toBeVisible({ timeout: 15000 });
 
     await page.waitForTimeout(400);
-    await page.screenshot({ path: 'artifacts-atlas.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('atlas.png'), fullPage: true });
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
@@ -60,7 +61,7 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: 'Save Report Preset' }).click();
     await savePromise;
     await expect(page.getByText('Playwright E2E Salario vs IPV').first()).toBeVisible({ timeout: 10000 });
-    await page.screenshot({ path: 'artifacts-builder.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('builder.png'), fullPage: true });
 
     const delPromise = page.waitForResponse(
       (res) => res.url().includes('/api/v1/reports/') && res.request().method() === 'DELETE' && res.status() === 204,
@@ -86,7 +87,7 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: 'Top Salarios CCAA 2024' }).click();
     await askPromise;
     await expect(page.locator('app-echart-panel canvas').first()).toBeVisible({ timeout: 15000 });
-    await page.screenshot({ path: 'artifacts-copilot.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('copilot.png'), fullPage: true });
 
     // Datasets & Benchmark
     await page.goto('/datasets');
@@ -107,6 +108,6 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     await page.goto('/atlas');
     await expect(page.getByText('Madrid').first()).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: 'artifacts-mobile.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('mobile.png'), fullPage: true });
   });
 });

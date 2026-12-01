@@ -1,12 +1,14 @@
 # Deploying DataAtlas for €0 / $0 per Month
 
+For a verified GitHub Actions release, use the [production deployment guide](release.md). Oracle may reclaim idle free instances.
+
 DataAtlas runs end-to-end (Angular 21 + MapLibre GL, Java 21 Spring Boot + GraphQL, Python 3.12 DuckDB + Polars, **multi-arch PostGIS 3.5**, Redis, and Caddy automatic HTTPS) inside ~2.3 GB peak container memory limits, fitting comfortably inside free cloud tiers.
 
 ---
 
-## Option A (Recommended): Oracle Cloud Always Free ARM64 + Caddy HTTPS (€0/month forever)
+## Option A (Recommended): Oracle Cloud Always Free ARM64 + Caddy HTTPS (Always Free quota)
 
-Oracle Cloud Free Tier grants **4 Ampere A1 ARM64 OCPUs and 24 GB RAM** permanently at **$0/month**.
+Oracle Cloud Free Tier grants **2 Ampere A1 ARM64 OCPUs and 12 GB RAM** permanently at **$0/month**.
 Notice DataAtlas uses **`imresamu/postgis:16-3.5-alpine`**, which ships native **`linux/arm64` and `linux/amd64`** multi-arch builds—no QEMU emulation needed!
 
 ### 1. Provision & Harden VM

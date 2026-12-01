@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import { GeoJsonFeatureCollection, ScopeType } from '../core/models';
 
 @Component({
@@ -18,24 +18,29 @@ import { GeoJsonFeatureCollection, ScopeType } from '../core/models';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="relative w-full rounded-xl overflow-hidden border border-slate-800 bg-[#08101d]" [style.height.px]="height()">
+    <div
+      class="relative w-full rounded-lg overflow-hidden border border-[#d8e2e7] bg-[#ebf2f5]"
+      [style.height.px]="height()"
+    >
       <div #mapHost class="w-full h-full"></div>
 
       @if (webglUnavailable()) {
-        <div class="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-slate-400 bg-[#08101d]">
+        <div
+          class="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#475569] bg-[#ebf2f5]"
+        >
           WebGL canvas unavailable in this browser context; use the regional ranking leaderboard beside this panel.
         </div>
       }
 
       @if (hoveredInfo(); as info) {
         <div
-          class="pointer-events-none absolute top-3 left-3 z-10 rounded-lg border border-slate-700 bg-[#0b1322]/90 backdrop-blur px-3 py-2 text-xs shadow-lg"
+          class="pointer-events-none absolute top-3 left-3 z-10 rounded-lg border border-[#cbd5e1] bg-white/95 backdrop-blur px-3 py-2 text-xs shadow-sm"
         >
-          <div class="font-semibold text-white">{{ info.name }} ({{ info.code }})</div>
-          <div class="text-teal-300 font-mono-num mt-0.5">
+          <div class="font-semibold text-[#12263a]">{{ info.name }} ({{ info.code }})</div>
+          <div class="text-[#0d7480] font-semibold font-mono-num mt-0.5">
             {{ info.value !== null ? info.value.toLocaleString() : 'N/A' }} {{ unit() }}
             @if (info.rank) {
-              <span class="text-slate-400"> · Rank #{{ info.rank }}</span>
+              <span class="text-[#475569]"> · Rank #{{ info.rank }}</span>
             }
           </div>
         </div>
@@ -96,7 +101,7 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
             {
               id: 'atlas-bg',
               type: 'background',
-              paint: { 'background-color': '#08101d' },
+              paint: { 'background-color': '#ebf2f5' },
             },
           ],
         },
@@ -130,15 +135,15 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
             ['linear'],
             ['coalesce', ['get', 'intensity'], 0],
             0.0,
-            '#16304c',
+            '#dceef0',
             0.35,
-            '#0e7490',
+            '#7cc4cb',
             0.7,
-            '#14b8a6',
+            '#0d7480',
             1.0,
-            '#f59e0b',
+            '#094d58',
           ],
-          'fill-opacity': 0.82,
+          'fill-opacity': 0.9,
         },
       });
 
@@ -147,8 +152,8 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
         type: 'line',
         source: 'regions',
         paint: {
-          'line-color': '#0b1322',
-          'line-width': 1.2,
+          'line-color': '#ffffff',
+          'line-width': 1.25,
         },
       });
 
@@ -158,8 +163,8 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
         source: 'regions',
         filter: ['==', ['get', 'region_code'], this.selectedRegionCode()],
         paint: {
-          'line-color': '#f8fafc',
-          'line-width': 2.5,
+          'line-color': '#b45309',
+          'line-width': 2.6,
         },
       });
 

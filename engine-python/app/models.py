@@ -182,3 +182,81 @@ class IngestionSyncResponse(BaseModel):
     duration_ms: float
     synced_at: int
     details: list[str]
+
+
+class SqlVerifyResponse(BaseModel):
+    valid: bool
+    sanitized_sql: str | None = None
+    rejection_reason: str | None = None
+    checks: list[str] = Field(default_factory=list)
+
+
+class RegionCompareRequest(BaseModel):
+    scope: ScopeType = "spain_ccaa"
+    region_a: str = Field(min_length=2, max_length=12)
+    region_b: str = Field(min_length=2, max_length=12)
+    year: int | None = Field(default=None, ge=2018, le=2026)
+    question: str | None = Field(default=None, max_length=400)
+    model: str | None = Field(default=None, max_length=120)
+
+
+class RegionScorecardItem(BaseModel):
+    indicator: str
+    label: str
+    unit: str
+    value_a: float | None = None
+    value_b: float | None = None
+    delta_pct: float | None = None
+    leader: str
+
+
+class RegionCompareResponse(BaseModel):
+    scope: ScopeType
+    region_a_code: str
+    region_a_name: str
+    region_b_code: str
+    region_b_name: str
+    year: int
+    headline: str
+    analysis: str
+    scorecards: list[RegionScorecardItem]
+    takeaway: str
+    provider_mode: Literal["openrouter-server", "openrouter-byok", "deterministic-economist"]
+    model: str
+    compute_ms: float
+
+
+class RegressionExplainRequest(BaseModel):
+    scope: ScopeType = "spain_ccaa"
+    x_indicator: str = Field(min_length=3, max_length=60)
+    y_indicator: str = Field(min_length=3, max_length=60)
+    year: int | None = Field(default=None, ge=2018, le=2026)
+    question: str | None = Field(default=None, max_length=400)
+    model: str | None = Field(default=None, max_length=120)
+
+
+class OutlierRegionItem(BaseModel):
+    region_code: str
+    region_name: str
+    x_value: float
+    y_value: float
+    predicted_y: float
+    residual: float
+    status: Literal["above-trend", "below-trend"]
+
+
+class RegressionExplainResponse(BaseModel):
+    scope: ScopeType
+    x_label: str
+    y_label: str
+    year: int
+    pearson_r: float | None = None
+    r_squared: float | None = None
+    slope: float | None = None
+    headline: str
+    analysis: str
+    outliers: list[OutlierRegionItem]
+    takeaway: str
+    provider_mode: Literal["openrouter-server", "openrouter-byok", "deterministic-economist"]
+    model: str
+    compute_ms: float

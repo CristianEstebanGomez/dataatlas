@@ -21,7 +21,7 @@
     "apollo-angular": "^14.2.0",
     "echarts": "^6.1.0",
     "graphql": "^16.15.0",
-    "maplibre-gl": "^5.5.0",
+    "maplibre-gl": "6.4.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

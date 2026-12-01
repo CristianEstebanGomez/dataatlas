@@ -1,6 +1,6 @@
 package io.dataatlas.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.dataatlas.client.PythonEngineClient;
 import io.dataatlas.dto.ApiDtos.GeoLookupResult;
 import io.dataatlas.dto.ApiDtos.RegionSummary;

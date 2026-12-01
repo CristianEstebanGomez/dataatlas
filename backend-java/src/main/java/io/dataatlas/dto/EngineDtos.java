@@ -177,4 +177,82 @@ public final class EngineDtos {
             @JsonProperty("synced_at") long syncedAt,
             List<String> details
     ) {}
+
+    public record SqlVerifyResponse(
+            boolean valid,
+            @JsonProperty("sanitized_sql") String sanitizedSql,
+            @JsonProperty("rejection_reason") String rejectionReason,
+            List<String> checks
+    ) {}
+
+    public record RegionComparePayload(
+            String scope,
+            @JsonProperty("region_a") String regionA,
+            @JsonProperty("region_b") String regionB,
+            Integer year,
+            String question,
+            String model
+    ) {}
+
+    public record RegionScorecardItem(
+            String indicator,
+            String label,
+            String unit,
+            @JsonProperty("value_a") Double valueA,
+            @JsonProperty("value_b") Double valueB,
+            @JsonProperty("delta_pct") Double deltaPct,
+            String leader
+    ) {}
+
+    public record RegionCompareResponse(
+            String scope,
+            @JsonProperty("region_a_code") String regionACode,
+            @JsonProperty("region_a_name") String regionAName,
+            @JsonProperty("region_b_code") String regionBCode,
+            @JsonProperty("region_b_name") String regionBName,
+            int year,
+            String headline,
+            String analysis,
+            List<RegionScorecardItem> scorecards,
+            String takeaway,
+            @JsonProperty("provider_mode") String providerMode,
+            String model,
+            @JsonProperty("compute_ms") double computeMs
+    ) {}
+
+    public record RegressionExplainPayload(
+            String scope,
+            @JsonProperty("x_indicator") String xIndicator,
+            @JsonProperty("y_indicator") String yIndicator,
+            Integer year,
+            String question,
+            String model
+    ) {}
+
+    public record OutlierRegionItem(
+            @JsonProperty("region_code") String regionCode,
+            @JsonProperty("region_name") String regionName,
+            @JsonProperty("x_value") double xValue,
+            @JsonProperty("y_value") double yValue,
+            @JsonProperty("predicted_y") double predictedY,
+            double residual,
+            String status
+    ) {}
+
+    public record RegressionExplainResponse(
+            String scope,
+            @JsonProperty("x_label") String xLabel,
+            @JsonProperty("y_label") String yLabel,
+            int year,
+            @JsonProperty("pearson_r") Double pearsonR,
+            @JsonProperty("r_squared") Double rSquared,
+            Double slope,
+            String headline,
+            String analysis,
+            List<OutlierRegionItem> outliers,
+            String takeaway,
+            @JsonProperty("provider_mode") String providerMode,
+            String model,
+            @JsonProperty("compute_ms") double computeMs
+    ) {}
 }

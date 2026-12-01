@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AtlasApiService } from './core/atlas-api.service';
 
@@ -8,73 +8,127 @@ import { AtlasApiService } from './core/atlas-api.service';
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-screen flex flex-col bg-[#070d18] text-slate-100">
-      <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#09111f]/95 backdrop-blur-md">
-        <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-4">
-            <a routerLink="/atlas" class="flex items-center gap-2 font-semibold tracking-tight text-white">
-              <span
-                class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-sky-500 flex items-center justify-center text-slate-950 font-bold text-xs shadow-sm"
-                >DA</span
-              >
-              <span>DataAtlas</span>
-              <span class="text-[11px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">
-                GIS + SQL
-              </span>
+    <div class="min-h-screen flex flex-col bg-[#f7f9fa] text-[#12263a]">
+      <header class="sticky top-0 z-30 border-b border-[#d8e2e7] bg-white/95 backdrop-blur">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 min-w-0">
+            <a routerLink="/atlas" class="flex items-center gap-2.5 group shrink-0">
+              <div class="w-8 h-8 rounded-lg bg-[#12263a] text-white flex items-center justify-center font-display font-bold text-sm tracking-tight">
+                DA
+              </div>
+              <div class="leading-tight">
+                <div class="font-display font-bold text-sm tracking-tight text-[#12263a] group-hover:text-[#0d7480] transition-colors">
+                  DataAtlas
+                </div>
+                <div class="text-[10px] font-mono-num uppercase tracking-wider text-[#475569]">
+                  GIS · DuckDB · Econometrics
+                </div>
+              </div>
             </a>
 
-            <nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Main navigation">
+            <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-1 text-xs font-semibold">
               <a
                 routerLink="/atlas"
-                routerLinkActive="bg-slate-800 text-teal-300"
-                class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
-                >Spatial Atlas</a
+                routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
+                class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
+                Spatial Atlas
+              </a>
               <a
                 routerLink="/builder"
-                routerLinkActive="bg-slate-800 text-teal-300"
-                class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
-                >Chart &amp; Correlation Lab</a
+                routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
+                class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
+                Correlation Builder
+              </a>
               <a
                 routerLink="/sql-copilot"
-                routerLinkActive="bg-slate-800 text-teal-300"
-                class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
-                >NL→SQL Studio</a
+                routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
+                class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
+                NL→SQL Studio
+              </a>
               <a
                 routerLink="/datasets"
-                routerLinkActive="bg-slate-800 text-teal-300"
-                class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
-                >Datasets &amp; Speed</a
+                routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
+                class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
+                Datasets &amp; Benchmarks
+              </a>
             </nav>
           </div>
 
-          <div class="flex items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex rounded-lg border border-[#d8e2e7] bg-[#edf2f5] p-0.5" role="group" aria-label="Scope toggle">
+              <button
+                type="button"
+                (click)="api.scope.set('spain_ccaa')"
+                [class]="
+                  api.scope() === 'spain_ccaa'
+                    ? 'px-2.5 py-1 rounded-md bg-[#0d7480] text-white font-semibold cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-[#475569] hover:text-[#12263a] font-medium cursor-pointer'
+                "
+              >
+                España · 19 CCAA
+              </button>
+              <button
+                type="button"
+                (click)="api.scope.set('europe')"
+                [class]="
+                  api.scope() === 'europe'
+                    ? 'px-2.5 py-1 rounded-md bg-[#0d7480] text-white font-semibold cursor-pointer'
+                    : 'px-2.5 py-1 rounded-md text-[#475569] hover:text-[#12263a] font-medium cursor-pointer'
+                "
+              >
+                Europa · Países UE
+              </button>
+            </div>
+
             @if (api.demoToken()) {
-              <span class="px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-300 font-mono-num">
-                JWT: {{ api.demoUsername() }}
-              </span>
+              <button
+                type="button"
+                (click)="api.logoutDemo()"
+                class="px-2.5 py-1.5 rounded-lg border border-[#bbf7d0] bg-[#ecfdf5] text-[#065f46] font-mono-num font-semibold cursor-pointer"
+              >
+                JWT: {{ api.demoUsername() }} · Sign out
+              </button>
             } @else {
               <button
                 type="button"
-                (click)="api.ensureDemoLogin()"
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                [disabled]="loggingIn()"
+                (click)="loginDemo()"
+                class="px-3 py-1.5 rounded-lg bg-[#12263a] hover:bg-[#1e3a57] text-white font-semibold cursor-pointer"
               >
-                Demo Analyst Login
+                {{ loggingIn() ? 'Signing in...' : 'Demo JWT Login' }}
               </button>
             }
           </div>
         </div>
       </header>
 
-      <main class="flex-1 max-w-[1600px] w-full mx-auto p-4">
+      <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4">
         <router-outlet />
       </main>
+
+      <footer class="border-t border-[#d8e2e7] bg-white text-[11px] text-[#475569] py-2.5">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+          <span>DataAtlas — Public Data Intelligence · INE España, Eurostat, World Bank &amp; EC GISCO (Apache Parquet + PostGIS)</span>
+          <span class="font-mono-num">Angular 21 · Spring Boot 3.5 · FastAPI + DuckDB/Polars</span>
+        </div>
+      </footer>
     </div>
   `,
 })
 export class AppComponent {
   readonly api = inject(AtlasApiService);
+  readonly loggingIn = signal<boolean>(false);
+
+  async loginDemo(): Promise<void> {
+    this.loggingIn.set(true);
+    try {
+      await this.api.ensureDemoLogin();
+    } finally {
+      this.loggingIn.set(false);
+    }
+  }
 }
