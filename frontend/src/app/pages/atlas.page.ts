@@ -22,7 +22,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
     <div class="atlas-layout">
       <header class="atlas-hero">
         <div class="atlas-intro">
-          <h1>Compara<br class="hidden sm:block" /> tu región</h1>
+          <h1>Compara tu región</h1>
           <p>Explora cómo cambian los salarios, el empleo y el precio de la vivienda de un territorio a otro.</p>
         </div>
         @if (selectedPoint(); as point) {
@@ -34,15 +34,16 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
         }
       </header>
       <!-- Top Control Bar -->
-      <div class="atlas-controls flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div role="group" aria-label="Map coverage" class="flex flex-wrap items-center bg-[#edf2f5] p-0.5 text-xs font-medium">
+      <div class="atlas-controls">
+        <div class="atlas-filters">
+          <div class="atlas-filter">
+            <span class="atlas-filter-label" aria-hidden="true">Territorio</span>
+            <div role="group" aria-label="Map coverage" class="atlas-segments">
             <button
               type="button"
               (click)="setScope('spain_ccaa')"
               [attr.aria-pressed]="scope() === 'spain_ccaa'"
-                class="cursor-pointer px-3 py-1.5 rounded-md transition-colors"
-              [ngClass]="scope() === 'spain_ccaa' ? 'bg-[#0d6671] text-white font-semibold' : 'text-[#334155] hover:bg-[#dce7eb]'"
+              class="atlas-option"
             >
               España · 19 CCAA
             </button>
@@ -50,60 +51,56 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               type="button"
               (click)="setScope('europe')"
               [attr.aria-pressed]="scope() === 'europe'"
-                class="cursor-pointer px-3 py-1.5 rounded-md transition-colors"
-              [ngClass]="scope() === 'europe' ? 'bg-[#0d6671] text-white font-semibold' : 'text-[#334155] hover:bg-[#dce7eb]'"
+              class="atlas-option"
             >
               Europa · Países UE
             </button>
+            </div>
           </div>
 
-          <label class="sr-only" for="atlas-indicator-select">Indicator</label>
+          <div class="atlas-filter">
+          <label class="atlas-filter-label" for="atlas-indicator-select">Indicador</label>
           <select
             id="atlas-indicator-select"
             [value]="selectedIndicator()"
             (change)="onIndicatorChange($event)"
-            class="max-w-full bg-white border border-[#c6d5da] px-3 py-1.5 text-xs text-[#12263a]"
+            class="atlas-select"
           >
             @for (ind of scopedIndicators(); track ind.key) {
               <option [value]="ind.key">{{ ind.label }} ({{ ind.unit }})</option>
             }
           </select>
+          </div>
 
           @if (summary(); as sum) {
-            <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Year selector">
+            <div class="atlas-filter">
+              <span class="atlas-filter-label" aria-hidden="true">Año</span>
+              <div class="atlas-years" role="group" aria-label="Year selector">
               @for (yr of sum.available_years; track yr) {
                 <button
                   type="button"
                   (click)="selectYear(yr)"
-                  class="cursor-pointer px-2 py-1 rounded text-xs font-mono-num transition-colors"
-                  [ngClass]="
-                    sum.selected_year === yr
-                      ? 'bg-[#e0f2f1] text-[#0b5e68] border border-[#a5d6d3]'
-                      : 'bg-white text-[#475569] hover:text-[#12263a] border border-[#d8e2e7]'
-                  "
+                  class="atlas-option font-mono-num"
+                  [attr.aria-pressed]="sum.selected_year === yr"
                 >
                   {{ yr }}
                 </button>
               }
+              </div>
             </div>
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          @if (summary(); as sum) {
-            <span class="text-[#0b5e68] font-mono-num uppercase">
-              Serie anual · {{ sum.selected_year }}
-            </span>
-          }
+        <div class="atlas-exports" role="group" aria-label="Exportar datos">
           <a
             [href]="api.exportUrl('csv', scope(), selectedIndicator(), selectedYear())"
-            class="px-2.5 py-1 border border-[#c6d5da] hover:bg-[#edf2f5] text-[#12263a] font-mono-num"
+            class="atlas-option"
           >
             Descargar CSV
           </a>
           <a
             [href]="api.exportUrl('xlsx', scope(), selectedIndicator(), selectedYear())"
-            class="px-2.5 py-1 bg-[#e0f2f1] hover:bg-[#c9e8e5] text-[#0b5e68] border border-[#a5d6d3] font-mono-num"
+            class="atlas-option"
           >
             Descargar Excel
           </a>
@@ -161,16 +158,12 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
                 <button
                   type="button"
                   (click)="selectRegion(row.region_code)"
-                  class="w-full text-left rounded-lg border px-3 py-2 transition-colors"
-                  [ngClass]="
-                    selectedRegionCode() === row.region_code
-                      ? 'border-[#a49bd9] bg-[#40345a]'
-                      : 'border-[#463a58] bg-[#302440] hover:border-[#a49bd9]'
-                  "
+                  class="atlas-rank-row"
+                  [attr.aria-pressed]="selectedRegionCode() === row.region_code"
                 >
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-medium text-slate-100">
-                      <span class="text-slate-500 font-mono-num mr-1.5">#{{ row.rank }}</span>
+                      <span class="atlas-rank-number font-mono-num mr-1.5">#{{ row.rank }}</span>
                       {{ row.region_name }}
                     </span>
                     <span class="font-mono-num font-semibold text-[#f6dc9d]">
@@ -226,7 +219,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               (click)="lookupPoint({ lat: 40.42, lon: -3.70 })"
               class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 font-mono-num"
             >
-              Test Madrid
+              Consultar Madrid
             </button>
           </div>
           @if (spatialLookup(); as geoHit) {

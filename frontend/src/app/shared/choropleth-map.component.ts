@@ -28,7 +28,7 @@ import { GeoJsonFeatureCollection, ScopeType } from '../core/models';
         <div
           class="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#475569] bg-[#ebf2f5]"
         >
-          WebGL canvas unavailable in this browser context; use the regional ranking leaderboard beside this panel.
+          El mapa necesita WebGL. Puedes elegir un territorio en el ranking regional.
         </div>
       }
 
