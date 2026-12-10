@@ -1,5 +1,7 @@
 # DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
 
+[Open the hosted application](https://dataatlas.34-175-61-238.sslip.io/) · Reviewer sign-in required.
+
 Compare wages, employment and housing prices across Spanish regions and European countries using public statistics.
 
 ## What to try
