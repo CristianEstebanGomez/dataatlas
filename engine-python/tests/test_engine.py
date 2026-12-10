@@ -121,6 +121,8 @@ def test_nl2sql_deterministic_and_openrouter_byok_and_quota_guard() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content.decode("utf-8"))
         seen_models.append(body["model"])
+        assert body["response_format"] == {"type": "json_object"}
+        assert body["reasoning"] == {"enabled": False}
         return httpx.Response(
             200,
             json={
