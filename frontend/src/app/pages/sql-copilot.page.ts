@@ -117,7 +117,7 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
           <div class="rounded-lg border border-[#bcaad4] bg-white p-3 text-sm text-[#281a42] flex flex-wrap items-center justify-between gap-2">
             <span>{{ ans }}</span>
             <span class="font-mono-num text-[11px] text-[#514960]">
-              {{ providerMode() }} · {{ execMs() | number: '1.1-2' }}ms
+              {{ providerMode() === 'deterministic-nl2sql' ? 'Consulta local · IA no disponible' : 'OpenRouter' }} · {{ execMs() | number: '1.1-2' }}ms
             </span>
           </div>
         }

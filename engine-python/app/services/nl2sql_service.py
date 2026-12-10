@@ -290,6 +290,8 @@ class Nl2SqlService:
             "model": model,
             "temperature": 0.1,
             "max_tokens": 500,
+            "response_format": {"type": "json_object"},
+            "reasoning": {"enabled": False},
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": f"Scope={req.scope}. Question: {req.question}"},
@@ -341,7 +343,7 @@ class Nl2SqlService:
                     x_field=parsed.get("x_field") or (cols[0] if cols else None),
                     y_field=parsed.get("y_field") or (cols[-1] if cols else None),
                 )
-        except (httpx.HTTPError, KeyError, ValueError, SqlValidationError) as exc:
+        except (httpx.HTTPError, KeyError, ValueError, SqlValidationError):
             return self._execute_deterministic(
                 req=req,
                 sql=fallback_sql,
@@ -349,7 +351,7 @@ class Nl2SqlService:
                 x_field=fallback_x,
                 y_field=fallback_y,
                 quota_remaining=quota_remaining,
-                fallback_reason=f"OpenRouter response fell back safely ({exc}); deterministic DuckDB SQL applied.",
+                fallback_reason="OpenRouter did not return valid query instructions. Local data was used.",
             )
 
     def _execute_deterministic(
