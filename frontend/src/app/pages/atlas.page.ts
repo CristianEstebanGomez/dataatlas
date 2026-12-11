@@ -91,21 +91,6 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             </div>
           }
         </div>
-
-        <div class="atlas-exports" role="group" aria-label="Exportar datos">
-          <a
-            [href]="api.exportUrl('csv', scope(), selectedIndicator(), selectedYear())"
-            class="atlas-option"
-          >
-            Descargar CSV
-          </a>
-          <a
-            [href]="api.exportUrl('xlsx', scope(), selectedIndicator(), selectedYear())"
-            class="atlas-option"
-          >
-            Descargar Excel
-          </a>
-        </div>
       </div>
 
       @if (reviewAccessRequired()) {
@@ -144,6 +129,25 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             (regionSelected)="selectRegion($event)"
             (pointClicked)="lookupPoint($event)"
           />
+          @if (!geojson() && !errorMessage() && !reviewAccessRequired()) {
+            <p role="status" class="text-sm text-[#534460]">Cargando datos del mapa…</p>
+          }
+          @if (summary()) {
+            <div class="atlas-exports" role="group" aria-label="Exportar datos">
+              <a
+                [href]="api.exportUrl('csv', scope(), selectedIndicator(), selectedYear())"
+                class="atlas-option"
+              >
+                Descargar CSV
+              </a>
+              <a
+                [href]="api.exportUrl('xlsx', scope(), selectedIndicator(), selectedYear())"
+                class="atlas-option"
+              >
+                Descargar Excel
+              </a>
+            </div>
+          }
         </div>
 
         <div class="atlas-ranking min-w-0 flex flex-col">

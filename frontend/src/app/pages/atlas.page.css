@@ -202,8 +202,15 @@
 }
 
 @media (max-width: 480px) {
-  .atlas-hero { gap: 15px; }
+  .atlas-layout { gap: 12px; }
+  .atlas-hero { gap: 10px; padding: 14px; }
+  .atlas-intro h1 { margin-bottom: 5px; font-size: 1.8rem; }
+  .atlas-intro p { font-size: .9rem; }
+  .atlas-fact { padding: 8px 12px; }
+  .atlas-fact-value { margin-block: 2px; font-size: 1.35rem; }
+  .atlas-controls { padding: 9px 10px; }
+  .atlas-filters { gap: 6px; }
   .atlas-filter, .atlas-select { width: 100%; }
   .atlas-option { min-height: 40px; }
-  .atlas-segments .atlas-option { min-height: 36px; }
+  .atlas-segments .atlas-option { min-height: 40px; }
 }
