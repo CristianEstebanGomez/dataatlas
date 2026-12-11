@@ -173,7 +173,7 @@ def test_nl2sql_deterministic_and_openrouter_byok_and_quota_guard() -> None:
         client_id=f"u-{nonce}",
     )
     assert res2.provider_mode == "deterministic-nl2sql"
-    assert res2.fallback_reason is not None and "quota" in res2.fallback_reason.lower()
+    assert res2.fallback_reason is not None and "cuota diaria" in res2.fallback_reason.lower()
 
 
 def test_sql_verify_and_regional_ai_compare_and_regression_explain() -> None:

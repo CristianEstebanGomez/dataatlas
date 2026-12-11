@@ -121,6 +121,9 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
             </span>
           </div>
         }
+        @if (fallbackReason(); as notice) {
+          <p role="status" class="text-sm text-[#514960]">{{ notice }}</p>
+        }
       </section>
 
       <!-- Direct Read-Only DuckDB SQL Sandbox -->
@@ -225,6 +228,7 @@ export class SqlCopilotPageComponent implements OnInit {
   readonly execMs = signal<number>(0);
   readonly answerSummary = signal<string | null>(null);
   readonly providerMode = signal<string>('deterministic-nl2sql');
+  readonly fallbackReason = signal<string | null>(null);
   readonly sqlError = signal<string | null>(null);
 
   readonly askForm = this.fb.nonNullable.group({
@@ -312,6 +316,7 @@ export class SqlCopilotPageComponent implements OnInit {
       this.execMs.set(res.execution_ms);
       this.answerSummary.set(res.answer);
       this.providerMode.set(res.provider_mode);
+      this.fallbackReason.set(res.fallback_reason ?? null);
     } catch (err) {
       this.sqlError.set(err instanceof Error ? err.message : 'Unable to execute NL2SQL query');
     } finally {

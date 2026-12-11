@@ -238,7 +238,7 @@ class Nl2SqlService:
                     y_field=det_y,
                     quota_remaining=0,
                     fallback_reason=(
-                        "Daily server OpenRouter :free demo quota reached; executed deterministic DuckDB SQL."
+                        "Se ha alcanzado la cuota diaria de IA de DataAtlas. Se ha ejecutado una consulta local."
                     ),
                 )
             res = self._ask_openrouter(
@@ -317,7 +317,11 @@ class Nl2SqlService:
                         x_field=fallback_x,
                         y_field=fallback_y,
                         quota_remaining=quota_remaining,
-                        fallback_reason=f"OpenRouter returned HTTP {resp.status_code}; fell back to sandboxed DuckDB.",
+                        fallback_reason=(
+                            "El proveedor de IA ha alcanzado su límite de uso. Se ha ejecutado una consulta local."
+                            if resp.status_code in (402, 429)
+                            else "La IA no está disponible temporalmente. Se ha ejecutado una consulta local."
+                        ),
                     )
                 raw_text = str(resp.json()["choices"][0]["message"]["content"])
                 parsed = _extract_json(raw_text)

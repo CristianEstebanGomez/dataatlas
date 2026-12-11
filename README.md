@@ -1,10 +1,10 @@
 # DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
 
-[Open the public interface](https://dataatlas.34-175-61-238.sslip.io/) · [Reviewer sign-in for live data, AI and interactive features](https://dataatlas.34-175-61-238.sslip.io/_preview/login).
+[Try the interactive portfolio](https://dataatlas.34-175-61-238.sslip.io/) · [Reviewer sign-in for AI and restricted features](https://dataatlas.34-175-61-238.sslip.io/_preview/login).
 
 Compare wages, employment and housing prices across Spanish regions and European countries using public statistics.
 
-## What to try after signing in
+## What to try
 
 Open the atlas, click Madrid, change the year and download the result. The source page links to the original tables and shows the date of the bundled data.
 
