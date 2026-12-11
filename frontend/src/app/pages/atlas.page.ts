@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import * as echarts from 'echarts';
@@ -107,7 +108,12 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
         </div>
       </div>
 
-      @if (errorMessage(); as err) {
+      @if (reviewAccessRequired()) {
+        <p role="status" class="rounded-lg border border-current p-3 text-sm">
+          This interface is public. Live data and interactive features require reviewer access.
+          <a class="font-semibold underline" href="/_preview/login">Sign in as reviewer</a>
+        </p>
+      } @else if (errorMessage(); as err) {
         <div role="alert" class="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-900">
           {{ err }}
         </div>
@@ -391,6 +397,8 @@ export class AtlasPageComponent implements OnInit {
     return Math.min(100, Math.max(6, (val / maxV) * 100));
   }
 
+  readonly reviewAccessRequired = signal(false);
+
   async loadData(): Promise<void> {
     this.errorMessage.set(null);
     const sc = this.scope();
@@ -410,6 +418,11 @@ export class AtlasPageComponent implements OnInit {
       this.selectedYear.set(enriched.selected_year);
       this.geojson.set(gj);
     } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 401 &&
+          err.error?.error === 'review_access_required') {
+        this.reviewAccessRequired.set(true);
+        return;
+      }
       this.errorMessage.set(err instanceof Error ? err.message : 'Unable to reach DataAtlas API');
     }
   }
