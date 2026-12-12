@@ -1,6 +1,8 @@
 # DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
 
-[Try the interactive portfolio](https://dataatlas.34-175-61-238.sslip.io/) · [Reviewer sign-in for AI and restricted features](https://dataatlas.34-175-61-238.sslip.io/_preview/login).
+**[Open the live app ↗](https://dataatlas.34-175-61-238.sslip.io/atlas)**
+
+Open the app and try its AI assistant without an account. [Reviewer sign-in](https://dataatlas.34-175-61-238.sslip.io/_preview/login) is available for restricted features.
 
 Compare wages, employment and housing prices across Spanish regions and European countries using public statistics.
 
