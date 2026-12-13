@@ -63,22 +63,28 @@ ALLOWED_SCHEMA_DOC: dict[str, list[str]] = {
 }
 
 
+def _atlas_selection(question: str, scope: ScopeType) -> tuple[str, str] | None:
+    match = re.fullmatch(r"Atlas ([a-z_]+) (201[89]|202[0-6]) ([A-Z0-9]{2,4})(?: ([A-Z0-9]{2,4}))?", question)
+    table = "europe_macro_metrics" if scope == "europe" else "spain_ccaa_metrics"
+    if not match or match[1] not in ALLOWED_SCHEMA_DOC[table][3:]:
+        return None
+    metric, year, first, second = match.groups()
+    codes = ", ".join(f"'{code}'" for code in (first, second) if code)
+    sql = (
+        f"SELECT region_code, region_name, year, {metric} FROM {table} "
+        f"WHERE year = {int(year)} AND region_code IN ({codes}) AND {metric} IS NOT NULL LIMIT 2"
+    )
+    return sql, metric
+
+
 def translate_question_to_sql(question: str, scope: ScopeType) -> tuple[str, ChartSuggestion, str, str]:
     """Deterministic zero-key bilingual (ES/EN) NL-to-SQL translator over approved DuckDB views."""
     q = strip_accents(question)
     year_match = re.search(r"\b(201[89]|202[0-6])\b", q)
 
-    # Exact atlas requests retain the selected scope, including País Vasco and 2018.
-    atlas_metric = re.search(r"\(([a-z_]+)\) en (?:201[89]|202[0-6]) para ", q)
-    table = "europe_macro_metrics" if scope == "europe" else "spain_ccaa_metrics"
-    if atlas_metric and year_match and atlas_metric[1] in ALLOWED_SCHEMA_DOC[table][3:]:
-        metric = atlas_metric[1]
-        sql = (
-            f"SELECT region_code, region_name, year, {metric} FROM {table} "
-            f"WHERE year = {int(year_match[1])} AND {metric} IS NOT NULL "
-            "ORDER BY region_name LIMIT 25"
-        )
-        return sql, "bar", "region_name", metric
+    selection = _atlas_selection(question, scope)
+    if selection:
+        return selection[0], "bar", "region_name", selection[1]
 
     use_eu = scope == "europe" or any(
         k in q
@@ -298,6 +304,22 @@ class Nl2SqlService:
             "Respond ONLY with valid JSON containing keys: sql, answer, "
             "chart_suggestion ('bar'|'line'|'scatter'|'table'), x_field, y_field."
         )
+        selection = _atlas_selection(req.question, req.scope)
+        verified = None
+        user_prompt = f"Scope={req.scope}. Question: {req.question}"
+        if selection:
+            verified = execute_sandboxed_duckdb(selection[0], self.store.get_sql_tables())
+            definition = self.store.get_indicator_def(req.scope, selection[1])
+            system_prompt = (
+                'Responde solo con un objeto JSON con la propiedad "answer". '
+                "Describe en español en dos frases los datos observados del indicador y año indicados. "
+                "Compara los territorios si hay dos. No inventes causas, porcentajes ni datos externos. "
+                "No generes SQL. El índice IPV/salario no representa el porcentaje del salario dedicado a vivienda."
+            )
+            user_prompt = json.dumps(
+                {"indicator": definition.label, "unit": definition.unit, "observations": verified[2]},
+                ensure_ascii=False,
+            )
         payload = {
             "model": model,
             "temperature": 0.1,
@@ -306,7 +328,7 @@ class Nl2SqlService:
             "reasoning": {"enabled": False},
             "messages": [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Scope={req.scope}. Question: {req.question}"},
+                {"role": "user", "content": user_prompt},
             ],
         }
         headers = {
@@ -337,9 +359,14 @@ class Nl2SqlService:
                     )
                 raw_text = str(resp.json()["choices"][0]["message"]["content"])
                 parsed = _extract_json(raw_text)
-                proposed_sql = str(parsed.get("sql") or fallback_sql)
-                tables = self.store.get_sql_tables()
-                safe_sql, cols, rows, elapsed_ms = execute_sandboxed_duckdb(proposed_sql, tables)
+                if verified is not None:
+                    if not isinstance(parsed.get("answer"), str) or not parsed["answer"].strip():
+                        raise ValueError("Missing explanation")
+                    safe_sql, cols, rows, elapsed_ms = verified
+                else:
+                    proposed_sql = str(parsed.get("sql") or fallback_sql)
+                    tables = self.store.get_sql_tables()
+                    safe_sql, cols, rows, elapsed_ms = execute_sandboxed_duckdb(proposed_sql, tables)
                 chart = parsed.get("chart_suggestion", fallback_chart)
                 if chart not in {"bar", "line", "scatter", "table"}:
                     chart = fallback_chart
@@ -359,7 +386,7 @@ class Nl2SqlService:
                     x_field=parsed.get("x_field") or (cols[0] if cols else None),
                     y_field=parsed.get("y_field") or (cols[-1] if cols else None),
                 )
-        except (httpx.HTTPError, KeyError, ValueError, SqlValidationError):
+        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, SqlValidationError):
             return self._execute_deterministic(
                 req=req,
                 sql=fallback_sql,

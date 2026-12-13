@@ -48,6 +48,11 @@ test.describe('DataAtlas Full E2E & Responsive Verification', () => {
     const selection = page.getByLabel('Territorio seleccionado');
     await page.getByLabel('Comparar con').selectOption('ES51');
     await expect(page.locator('.comparison')).toContainText('Diferencia');
+    const answerPromise = page.waitForResponse(r => r.url().endsWith('/api/v1/agent/ask'));
+    await page.getByRole('button', { name: 'Preguntar sobre estos datos' }).click();
+    const answer = await (await answerPromise).json();
+    expect(answer.rows.map((row: { region_code: string }) => row.region_code).sort()).toEqual(['ES30', 'ES51']);
+    await expect(page.locator('.comparison details')).toBeVisible();
     await selection.selectOption('ES63');
     await expect(page.locator('.atlas-fact')).toContainText('Ceuta · Sin datos');
     await selection.selectOption('ES30');

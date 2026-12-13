@@ -16,7 +16,7 @@ Select Madrid on the map and choose Cataluña in **Comparar con**. The atlas sho
 - Spain uses its national observation when available. The European reference is the simple mean of reporting countries in this sample (up to 16), not an official EU aggregate.
 - The relative housing index is the house price index divided by annual pay and multiplied by 10,000. It does not measure rent or mortgage payments as a share of income.
 - The chart requests all annual series once with `regions=ALL`. Switching territory or comparison partner reuses the loaded series. The optional geographic point lookup still runs on a map click.
-- The assistant checks query rows against the selected year, territory and indicator before showing an answer. When the AI quota is unavailable, the local DuckDB query is labelled separately. Check the underlying figures before relying on model-generated explanations.
+- For map questions DuckDB selects the requested observations before the model explains them. The assistant checks query rows against the selected year, territory and indicator before showing an answer. When the AI quota is unavailable, the local DuckDB query is labelled separately. Check the underlying figures before relying on model-generated explanations.
 
 ## How it works
 

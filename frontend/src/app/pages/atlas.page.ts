@@ -516,15 +516,13 @@ export class AtlasPageComponent implements OnInit {
     const id = this.askVersion;
     this.asking.set(true);
     const other = this.peerPoint();
-    const target = point.region_name + ' (' + point.value + ' ' + sum.unit + ')' +
-      (other ? ' y ' + other.region_name + ' (' + other.value + ' ' + sum.unit + ')' : '');
+    const requested = [point, ...(other ? [other] : [])];
+    const query = ['Atlas', sum.indicator, sum.selected_year, ...requested.map(item => item.region_code)].join(' ');
     try {
-      const result = await this.api.askAgent(
-        'Consulta ' + sum.indicator_label + ' (' + sum.indicator + ') en ' + sum.selected_year + ' para ' + target + '. Devuelve region_name, year y el indicador. Explica la comparación en español sin atribuir causas.',
-        this.scope());
+      const result = await this.api.askAgent(query, this.scope());
       if (id !== this.askVersion) return;
-      const matches = [point, ...(other ? [other] : [])].every(item =>
-        result.rows.some(row => row['region_name'] === item.region_name && Number(row['year']) === sum.selected_year &&
+      const matches = requested.every(item =>
+        result.rows.some(row => row['region_code'] === item.region_code && Number(row['year']) === sum.selected_year &&
           row[sum.indicator] != null && Math.abs(Number(row[sum.indicator]) - item.value) < 0.01));
       if (matches) this.answer.set(result);
       else this.askError.set('La consulta no coincide con la selección. Usa las cifras verificadas del mapa.');

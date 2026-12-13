@@ -231,12 +231,32 @@ def test_atlas_all_series_and_missing_salary() -> None:
 
 def test_atlas_query_keeps_scope_metric_and_year() -> None:
     sql, _, _, metric = translate_question_to_sql(
-        "Consulta Población (population) en 2018 para País Vasco.", "spain_ccaa"
+        "Atlas population 2018 ES21", "spain_ccaa"
     )
     assert metric == "population"
     assert "spain_ccaa_metrics" in sql and "year = 2018" in sql
     sql, _, _, metric = translate_question_to_sql(
-        "Consulta PIB (gdp_per_capita_usd) en 2025 para Alemania.", "europe"
+        "Atlas gdp_per_capita_usd 2025 DE", "europe"
     )
     assert metric == "gdp_per_capita_usd"
     assert "europe_macro_metrics" in sql and "year = 2025" in sql
+
+
+def test_atlas_explanation_keeps_verified_rows_when_model_suggests_empty_query() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        prompt = json.loads(json.loads(request.content)["messages"][1]["content"])
+        assert {row["region_code"] for row in prompt["observations"]} == {"ES30", "ES51"}
+        content = json.dumps({"answer": "Madrid supera a Cataluña.", "sql": "SELECT 1 WHERE FALSE"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    settings = Settings(data_dir=get_settings().data_dir, openrouter_api_key="test", copilot_demo_daily_limit=1)
+    store = DataStoreService(settings)
+    store._redis = None
+    service = Nl2SqlService(settings, store, transport=httpx.MockTransport(handler))
+    response = service.ask(CopilotAskRequest(question="Atlas avg_annual_salary_eur 2024 ES30 ES51"))
+    assert response.provider_mode == "openrouter-server"
+    assert response.row_count == 2
+    assert "FALSE" not in response.generated_sql
+    local = service.ask(CopilotAskRequest(question="Atlas avg_annual_salary_eur 2024 ES30"))
+    assert local.provider_mode == "deterministic-nl2sql"
+    assert local.row_count == 1 and local.rows[0]["region_code"] == "ES30"
