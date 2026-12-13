@@ -8,7 +8,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
 const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string }> = [
   { label: 'Top Salarios CCAA 2024', scope: 'spain_ccaa', question: 'Comunidades con mayor salario anual en 2024' },
-  { label: 'Esfuerzo Vivienda vs Salario', scope: 'spain_ccaa', question: 'Relación esfuerzo vivienda y salario por comunidad en 2024' },
+  { label: 'Índice de vivienda y salario', scope: 'spain_ccaa', question: 'Relación entre índice de vivienda y salario por comunidad en 2024' },
   { label: 'Evolución Vivienda España', scope: 'spain_ccaa', question: 'Evolución histórica de precios de vivienda desde 2018' },
   { label: 'Paro en Europa 2024', scope: 'europe', question: 'Países europeos con menor paro en 2024' },
 ];
@@ -45,7 +45,7 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
           <div class="rounded-lg border border-slate-800 bg-[#08101d] p-3 space-y-2 text-xs">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label for="nl-model" class="block text-[11px] text-slate-400 mb-1">OpenRouter Free Pool Model</label>
+                <label for="nl-model" class="block text-[11px] text-slate-400 mb-1">Modelo gratuito de OpenRouter</label>
                 <select
                   id="nl-model"
                   [value]="api.selectedModel()"
@@ -58,13 +58,13 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
                 </select>
               </div>
               <div>
-                <label for="nl-byok" class="block text-[11px] text-slate-400 mb-1">Optional BYOK Key (in-memory only)</label>
+                <label for="nl-byok" class="block text-[11px] text-slate-400 mb-1">Clave opcional de OpenRouter (solo en memoria)</label>
                 <input
                   id="nl-byok"
                   type="password"
                   [value]="api.openRouterByokKey()"
                   (input)="onByokInput($event)"
-                  placeholder="sk-or-v1-... (never persisted)"
+                  placeholder="sk-or-v1-... (no se guarda)"
                   class="w-full rounded bg-[#0e1726] border border-slate-700 px-2.5 py-1.5 text-slate-100 font-mono-num"
                 />
               </div>
@@ -94,8 +94,8 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
             formControlName="scope"
             class="atlas-question-field sm:w-44"
           >
-            <option value="spain_ccaa">España CCAA</option>
-            <option value="europe">Europa UE</option>
+            <option value="spain_ccaa">España · 19 territorios</option>
+            <option value="europe">Europa · 16 países</option>
           </select>
           <input
             type="text"
@@ -130,13 +130,13 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-5 rounded-xl border border-slate-800 bg-[#0e1726] p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold text-white">Read-Only DuckDB SQL Editor</h2>
+            <h2 class="text-sm font-semibold text-white">Editor SQL de solo lectura</h2>
             <button
               type="button"
               (click)="testInjectionBlock()"
               class="text-[11px] px-2.5 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-mono-num"
             >
-              Test Injection Block
+              Probar validación SQL
             </button>
           </div>
 
@@ -154,17 +154,17 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
             [disabled]="loading()"
             class="w-full py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-semibold transition-colors"
           >
-            Execute Validated SELECT on DuckDB
+            Ejecutar consulta en DuckDB
           </button>
 
           @if (sqlError(); as err) {
             <div role="alert" class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-200">
-              <strong>Sandbox Blocked (400):</strong> {{ err }}
+              <strong>Consulta rechazada</strong> {{ err }}
             </div>
           }
 
           <div class="text-[11px] text-slate-400 space-y-1 pt-2 border-t border-slate-800">
-            <div class="font-semibold text-slate-300">Approved Views:</div>
+            <div class="font-semibold text-slate-300">Tablas disponibles</div>
             <div class="font-mono-num">• spain_ccaa_metrics (avg_annual_salary_eur, house_price_index, unemployment_rate_pct, gdp_per_capita_eur, housing_effort_ratio)</div>
             <div class="font-mono-num">• europe_macro_metrics (gdp_per_capita_eur, gdp_per_capita_usd, unemployment_rate_pct, house_price_index)</div>
           </div>
@@ -172,7 +172,7 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
 
         <div class="xl:col-span-7 rounded-xl border border-slate-800 bg-[#0e1726] p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">Query Results ({{ rows().length }} rows)</h2>
+            <h2 class="text-sm font-semibold text-white">Resultados ({{ rows().length }} filas)</h2>
             <span class="text-[11px] font-mono-num text-slate-400">{{ execMs() | number: '1.1-2' }}ms DuckDB</span>
           </div>
 
@@ -182,7 +182,7 @@ const PRESETS: ReadonlyArray<{ label: string; scope: ScopeType; question: string
 
           <div class="overflow-x-auto max-h-[280px] overflow-y-auto">
             @if (columns().length === 0) {
-              <div class="text-xs text-slate-400 py-8 text-center">Run a query or ask the AI analyst to inspect data.</div>
+              <div class="text-xs text-slate-400 py-8 text-center">Escribe una pregunta o ejecuta una consulta.</div>
             } @else {
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -305,7 +305,12 @@ export class SqlCopilotPageComponent implements OnInit {
 
   async askQuestion(): Promise<void> {
     if (this.askForm.invalid) return;
+    if (this.loading()) return;
     this.loading.set(true);
+    this.rows.set([]);
+    this.columns.set([]);
+    this.answerSummary.set(null);
+    this.fallbackReason.set(null);
     this.sqlError.set(null);
     const { scope, question } = this.askForm.getRawValue();
     try {
@@ -318,14 +323,19 @@ export class SqlCopilotPageComponent implements OnInit {
       this.providerMode.set(res.provider_mode);
       this.fallbackReason.set(res.fallback_reason ?? null);
     } catch (err) {
-      this.sqlError.set(err instanceof Error ? err.message : 'Unable to execute NL2SQL query');
+      this.sqlError.set((err as {status?: number})?.status === 429 ? 'Cuota agotada. Prueba más tarde.' : 'No se pudo completar la consulta. Inténtalo de nuevo.');
     } finally {
       this.loading.set(false);
     }
   }
 
   async runSqlEditor(): Promise<void> {
+    if (this.loading()) return;
     this.loading.set(true);
+    this.rows.set([]);
+    this.columns.set([]);
+    this.answerSummary.set(null);
+    this.fallbackReason.set(null);
     this.sqlError.set(null);
     try {
       const res = await this.api.executeSql(this.sqlEditor());

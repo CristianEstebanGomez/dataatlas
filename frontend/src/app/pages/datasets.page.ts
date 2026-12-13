@@ -17,6 +17,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
   imports: [DatePipe, DecimalPipe, NgClass, RouterLink, EchartPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
     <div class="space-y-10">
       <section aria-labelledby="data-sources" class="space-y-6 border-y border-[#c6d5da] bg-white px-5 py-8 sm:px-8">
         <div class="space-y-3">
@@ -103,20 +104,22 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
         <div class="xl:col-span-6 rounded-lg border border-[#d8e2e7] bg-white p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-display text-base font-bold text-[#12263a]">Historial de actualizaciones</h2>
+            @if (api.demoToken()) {
             <button
               type="button"
               (click)="triggerSync('all')"
               [disabled]="syncing()"
               class="px-3 py-1.5 rounded bg-[#0d7480] hover:bg-[#095b65] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
             >
-              {{ syncing() ? 'Actualizando…' : 'Consultar las fuentes' }}
+              {{ syncing() ? 'Actualizando…' : 'Actualizar datos' }}
             </button>
+            }
           </div>
 
           <div class="space-y-1.5 max-h-[250px] overflow-y-auto pr-1 text-xs">
             @if (syncHistory().length === 0) {
               <div class="text-[#475569] py-6 text-center">
-                Esta instancia usa la copia incluida con el atlas. Aún no se ha solicitado una actualización.
+                {{ api.demoToken() ? 'No hay actualizaciones visibles.' : 'Inicia sesión para consultar el historial y actualizar los datos.' }}
               </div>
             } @else {
               @for (run of syncHistory(); track run.id) {
@@ -142,7 +145,8 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
   `,
 })
 export class DatasetsPageComponent implements OnInit {
-  private readonly api = inject(AtlasApiService);
+  readonly api = inject(AtlasApiService);
+  readonly notice = signal('');
 
   readonly datasets = signal<DatasetCatalogItem[]>([]);
   readonly catalogError = signal(false);
@@ -188,7 +192,7 @@ export class DatasetsPageComponent implements OnInit {
     const [cat, bench, hist] = await Promise.allSettled([
       this.api.fetchCatalog(),
       this.api.runBenchmark('spain_ccaa', 8),
-      this.api.fetchSyncHistory(),
+      this.api.demoToken() ? this.api.fetchSyncHistory() : Promise.resolve([]),
     ]);
     if (cat.status === 'fulfilled') this.datasets.set(cat.value.datasets);
     this.catalogError.set(cat.status === 'rejected');
@@ -200,6 +204,8 @@ export class DatasetsPageComponent implements OnInit {
     this.benching.set(true);
     try {
       this.benchmark.set(await this.api.runBenchmark(scope, 10));
+    } catch {
+      this.notice.set('No se pudo completar la medición. Vuelve a intentarlo más tarde.');
     } finally {
       this.benching.set(false);
     }
@@ -212,6 +218,8 @@ export class DatasetsPageComponent implements OnInit {
       const [cat, hist] = await Promise.all([this.api.fetchCatalog(), this.api.fetchSyncHistory()]);
       this.datasets.set(cat.datasets);
       this.syncHistory.set(hist);
+    } catch {
+      this.notice.set('No se pudieron actualizar las fuentes. Comprueba tu acceso.');
     } finally {
       this.syncing.set(false);
     }

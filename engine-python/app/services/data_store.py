@@ -104,8 +104,8 @@ INDICATOR_DEFINITIONS: list[IndicatorDefinition] = [
     ),
     IndicatorDefinition(
         key="housing_effort_ratio",
-        label="Ratio Esfuerzo Vivienda / Salario",
-        unit="Ratio",
+        label="Índice relativo IPV / salario",
+        unit="puntos",
         scope="spain_ccaa",
         source="Calculado (IPV / Salario * 10k)",
         description="Índice sintético de presión inmobiliaria respecto al salario medio regional.",
@@ -115,7 +115,7 @@ INDICATOR_DEFINITIONS: list[IndicatorDefinition] = [
     ),
     IndicatorDefinition(
         key="unemployment_rate_pct",
-        label="Unemployment Rate (EU)",
+        label="Tasa de paro",
         unit="%",
         scope="europe",
         source="Eurostat (une_rt_a)",
@@ -126,8 +126,8 @@ INDICATOR_DEFINITIONS: list[IndicatorDefinition] = [
     ),
     IndicatorDefinition(
         key="house_price_index",
-        label="House Price Index (2015=100)",
-        unit="Index",
+        label="Precio de la vivienda (2015 = 100)",
+        unit="Índice",
         scope="europe",
         source="Eurostat (prc_hpi_a)",
         description="Annual average nominal house price index across EU member states.",
@@ -137,7 +137,7 @@ INDICATOR_DEFINITIONS: list[IndicatorDefinition] = [
     ),
     IndicatorDefinition(
         key="gdp_per_capita_eur",
-        label="GDP per Capita (EUR)",
+        label="PIB por habitante",
         unit="EUR",
         scope="europe",
         source="Eurostat (nama_10_pc)",
@@ -148,7 +148,7 @@ INDICATOR_DEFINITIONS: list[IndicatorDefinition] = [
     ),
     IndicatorDefinition(
         key="gdp_per_capita_usd",
-        label="GDP per Capita (USD)",
+        label="PIB por habitante",
         unit="USD",
         scope="europe",
         source="World Bank (NY.GDP.PCAP.CD)",
@@ -356,6 +356,9 @@ class DataStoreService:
         target_codes = regions if regions else [r.region_code for r in ranking[:5]]
         if scope == "spain_ccaa" and "ES00" not in target_codes:
             target_codes = [*target_codes[:4], "ES00"]
+        # Small annual tables: let the atlas switch regions without another request.
+        if regions == ["ALL"]:
+            target_codes = non_null["region_code"].unique().to_list()
         series_df = non_null.filter(pl.col("region_code").is_in(target_codes)).sort(["region_code", "year"])
         series = [
             IndicatorPoint(

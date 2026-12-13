@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -22,7 +23,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
       <div class="rounded-xl border border-slate-800 bg-[#0e1726] p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 class="text-base font-semibold text-white">Dynamic Chart &amp; Correlation Builder</h1>
+            <h1 class="text-base font-semibold text-white">Comparar indicadores</h1>
             <p class="text-xs text-slate-400">
               Cross-correlate any two official public indicators across Spanish CCAA or European countries
             </p>
@@ -33,7 +34,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
                 Pearson r = {{ cmp.pearson_r !== null && cmp.pearson_r !== undefined ? (cmp.pearson_r | number: '1.2-3') : '—' }}
               </span>
               <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">
-                Year {{ cmp.year }} · {{ cmp.points.length }} pts
+                Año {{ cmp.year }} · {{ cmp.points.length }} pts
               </span>
             </div>
           }
@@ -41,20 +42,20 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
         <form [formGroup]="builderForm" (ngSubmit)="runCompare()" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div>
-            <label for="bld-scope" class="block text-[11px] text-slate-400 mb-1">Scope</label>
+            <label for="bld-scope" class="block text-[11px] text-slate-400 mb-1">Territorio</label>
             <select
               id="bld-scope"
               formControlName="scope"
               (change)="onScopeChanged()"
               class="w-full rounded-lg bg-[#08101d] border border-slate-700 px-2.5 py-2 text-slate-100"
             >
-              <option value="spain_ccaa">España (19 CCAA)</option>
-              <option value="europe">Europa (UE)</option>
+              <option value="spain_ccaa">España (19 territorios)</option>
+              <option value="europe">Europa (16 países)</option>
             </select>
           </div>
 
           <div>
-            <label for="bld-x" class="block text-[11px] text-slate-400 mb-1">X Axis Indicator</label>
+            <label for="bld-x" class="block text-[11px] text-slate-400 mb-1">Indicador del eje X</label>
             <select
               id="bld-x"
               formControlName="xIndicator"
@@ -68,7 +69,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
           </div>
 
           <div>
-            <label for="bld-y" class="block text-[11px] text-slate-400 mb-1">Y Axis Indicator</label>
+            <label for="bld-y" class="block text-[11px] text-slate-400 mb-1">Indicador del eje Y</label>
             <select
               id="bld-y"
               formControlName="yIndicator"
@@ -82,14 +83,14 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
           </div>
 
           <div>
-            <label for="bld-chart" class="block text-[11px] text-slate-400 mb-1">Chart Type</label>
+            <label for="bld-chart" class="block text-[11px] text-slate-400 mb-1">Gráfico</label>
             <select
               id="bld-chart"
               formControlName="chartType"
               class="w-full rounded-lg bg-[#08101d] border border-slate-700 px-2.5 py-2 text-slate-100"
             >
-              <option value="scatter">Scatter Plot</option>
-              <option value="bar">Comparison Bars</option>
+              <option value="scatter">Dispersión</option>
+              <option value="bar">Barras comparativas</option>
             </select>
           </div>
 
@@ -98,12 +99,13 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               type="submit"
               class="w-full py-2 px-4 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold transition-colors"
             >
-              Plot Correlation
+              Calcular correlación
             </button>
           </div>
         </form>
       </div>
 
+      @if (feedback()) { <p role="status" class="rounded bg-amber-50 p-3 text-amber-950">{{ feedback() }}</p> }
       <!-- Main Grid: Chart + Save/Load Reports -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div class="xl:col-span-8 rounded-xl border border-slate-800 bg-[#0e1726] p-4">
@@ -112,33 +114,33 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
         <div class="xl:col-span-4 rounded-xl border border-slate-800 bg-[#0e1726] p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">Save Report (PostgreSQL JWT)</h2>
+            <h2 class="text-sm font-semibold text-white">Guardar informe</h2>
             <span class="text-[11px] font-mono-num text-teal-300">
-              {{ api.demoToken() ? 'Sesión activa' : 'Se abrirá una sesión al guardar' }}
+              {{ api.demoToken() ? 'Sesión activa' : 'Acceso autorizado' }}
             </span>
           </div>
 
           <form [formGroup]="saveForm" (ngSubmit)="saveReport()" class="space-y-2.5 text-xs">
             <input
               type="text"
-              aria-label="Report title"
+              aria-label="Título del informe"
               formControlName="title"
-              placeholder="Report title (e.g. Salarios vs Vivienda 2024)"
+              placeholder="Ej. Salarios y vivienda en 2024"
               class="w-full rounded-lg bg-[#08101d] border border-slate-700 px-3 py-2 text-slate-100"
             />
             <textarea
               rows="2"
-              aria-label="Report notes"
+              aria-label="Notas del informe"
               formControlName="notes"
-              placeholder="Analytical observations..."
+              placeholder="Notas del análisis"
               class="w-full rounded-lg bg-[#08101d] border border-slate-700 px-3 py-2 text-slate-100"
             ></textarea>
             <button
               type="submit"
-              [disabled]="saving() || saveForm.invalid"
+              [disabled]="saving() || saveForm.invalid || !comparison()"
               class="w-full py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-semibold transition-colors"
             >
-              {{ saving() ? 'Saving...' : 'Save Report Preset' }}
+              {{ saving() ? 'Guardando…' : 'Guardar informe' }}
             </button>
           </form>
 
@@ -152,7 +154,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
                     (click)="deleteReport(rep.id)"
                     class="text-[11px] text-rose-400 hover:text-rose-300 shrink-0"
                   >
-                    Delete
+                    Eliminar
                   </button>
                 </div>
                 <div class="text-[11px] font-mono-num text-slate-400">
@@ -163,7 +165,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
                   (click)="loadPreset(rep)"
                   class="mt-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 text-[11px]"
                 >
-                  Load in Chart
+                  Cargar en el gráfico
                 </button>
               </div>
             }
@@ -174,15 +176,15 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
       <!-- Quadrant Matrix Table -->
       @if (comparison(); as cmp) {
         <div class="rounded-xl border border-slate-800 bg-[#0e1726] p-4">
-          <h2 class="text-sm font-semibold text-white mb-2">Regional Quadrant Breakdown ({{ cmp.year }})</h2>
+          <h2 class="text-sm font-semibold text-white mb-2">Comparación por territorio ({{ cmp.year }})</h2>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="text-[11px] text-slate-400 border-b border-slate-800 font-mono-num">
-                  <th class="py-2 pr-3">Territory</th>
+                  <th class="py-2 pr-3">Territorio</th>
                   <th class="py-2 px-2 text-right">{{ cmp.x_label }} ({{ cmp.x_unit }})</th>
                   <th class="py-2 px-2 text-right">{{ cmp.y_label }} ({{ cmp.y_unit }})</th>
-                  <th class="py-2 pl-2 text-right">Quadrant</th>
+                  <th class="py-2 pl-2 text-right">Cuadrante</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-800/70">
@@ -227,8 +229,13 @@ export class BuilderPageComponent implements OnInit {
     notes: ['', [Validators.maxLength(400)]],
   });
 
+  private readonly scope = toSignal(this.builderForm.controls.scope.valueChanges, { initialValue: this.builderForm.controls.scope.value });
+  private readonly chartType = toSignal(this.builderForm.controls.chartType.valueChanges, { initialValue: this.builderForm.controls.chartType.value });
+  private request = 0;
+  readonly feedback = signal('');
+
   readonly scopedIndicators = computed(() => {
-    const sc = this.builderForm.controls.scope.value;
+    const sc = this.scope();
     return this.indicators().filter((i) => i.scope === sc);
   });
 
@@ -236,7 +243,7 @@ export class BuilderPageComponent implements OnInit {
     const cmp = this.comparison();
     if (!cmp) return { backgroundColor: 'transparent', series: [] };
 
-    if (this.builderForm.controls.chartType.value === 'bar') {
+    if (this.chartType() === 'bar') {
       return {
         backgroundColor: 'transparent',
         tooltip: { trigger: 'axis' },
@@ -313,7 +320,7 @@ export class BuilderPageComponent implements OnInit {
   }
 
   private async init(): Promise<void> {
-    const [cat, reps] = await Promise.allSettled([this.api.fetchCatalog(), this.api.fetchReports()]);
+    const [cat, reps] = await Promise.allSettled([this.api.fetchCatalog(), this.api.demoToken() ? this.api.fetchReports() : Promise.resolve([])]);
     if (cat.status === 'fulfilled') {
       this.indicators.set(cat.value.indicators);
     }
@@ -334,12 +341,15 @@ export class BuilderPageComponent implements OnInit {
   }
 
   async runCompare(): Promise<void> {
+    const id = ++this.request;
+    this.comparison.set(null);
+    this.feedback.set('');
     const { scope, xIndicator, yIndicator } = this.builderForm.getRawValue();
     try {
       const cmp = await this.api.fetchCompare(scope, xIndicator, yIndicator);
-      this.comparison.set(cmp);
+      if (id === this.request) this.comparison.set(cmp);
     } catch {
-      // ignore invalid combinations cleanly
+      if (id === this.request) this.feedback.set('No se pudo calcular la correlación. Prueba otra combinación de indicadores.');
     }
   }
 
@@ -355,6 +365,7 @@ export class BuilderPageComponent implements OnInit {
 
   async saveReport(): Promise<void> {
     if (this.saveForm.invalid) return;
+    this.feedback.set('');
     this.saving.set(true);
     const b = this.builderForm.getRawValue();
     const s = this.saveForm.getRawValue();
@@ -370,6 +381,8 @@ export class BuilderPageComponent implements OnInit {
       });
       this.saveForm.reset();
       this.savedReports.set(await this.api.fetchReports());
+    } catch {
+      this.feedback.set('No se ha podido guardar el informe. Comprueba tu acceso e inténtalo de nuevo.');
     } finally {
       this.saving.set(false);
     }
@@ -380,7 +393,7 @@ export class BuilderPageComponent implements OnInit {
       await this.api.deleteReport(id);
       this.savedReports.set(await this.api.fetchReports());
     } catch {
-      // handled cleanly
+      this.feedback.set('No se pudo eliminar el informe. Comprueba tu acceso.');
     }
   }
 }

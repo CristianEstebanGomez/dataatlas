@@ -68,6 +68,18 @@ def translate_question_to_sql(question: str, scope: ScopeType) -> tuple[str, Cha
     q = strip_accents(question)
     year_match = re.search(r"\b(201[89]|202[0-6])\b", q)
 
+    # Exact atlas requests retain the selected scope, including País Vasco and 2018.
+    atlas_metric = re.search(r"\(([a-z_]+)\) en (?:201[89]|202[0-6]) para ", q)
+    table = "europe_macro_metrics" if scope == "europe" else "spain_ccaa_metrics"
+    if atlas_metric and year_match and atlas_metric[1] in ALLOWED_SCHEMA_DOC[table][3:]:
+        metric = atlas_metric[1]
+        sql = (
+            f"SELECT region_code, region_name, year, {metric} FROM {table} "
+            f"WHERE year = {int(year_match[1])} AND {metric} IS NOT NULL "
+            "ORDER BY region_name LIMIT 25"
+        )
+        return sql, "bar", "region_name", metric
+
     use_eu = scope == "europe" or any(
         k in q
         for k in ("europa", "europe", "eu", "alemania", "francia", "portugal", "italia", "usd", "pais", "country")

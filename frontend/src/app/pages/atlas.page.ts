@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import * as echarts from 'echarts';
+import type * as echarts from 'echarts';
 import { AtlasApiService } from '../core/atlas-api.service';
 import {
+  CopilotAskResponse,
   GeoJsonResponse,
   GeoLookupResult,
   IndicatorDefinition,
@@ -24,7 +25,10 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
       <header class="atlas-hero">
         <div class="atlas-intro">
           <h1>Compara tu región</h1>
-          <p>Explora cómo cambian los salarios, el empleo y el precio de la vivienda de un territorio a otro.</p>
+          <p>@if (selectedPoint(); as point) {
+              Puesto {{ point.rank }} de {{ summary()?.ranking?.length }} · {{ referenceLabel() }}
+              {{ summary()?.national_or_eu_avg | number:'1.0-2' }} {{ summary()?.unit }}
+            } @else { Elige un territorio en el mapa o en la clasificación. }</p>
         </div>
         @if (selectedPoint(); as point) {
           <div class="atlas-fact">
@@ -32,6 +36,10 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             <p class="atlas-fact-value">{{ point.value | number: '1.0-2' }} <small>{{ summary()?.unit }}</small></p>
             <p class="atlas-fact-indicator">{{ summary()?.indicator_label }}</p>
           </div>
+        } @else if (summary()) {
+          <div class="atlas-fact" role="status">{{ regionName() }} · Sin datos para {{ summary()?.selected_year }}</div>
+        } @else if (!errorMessage()) {
+          <div role="status">Cargando indicadores…</div>
         }
       </header>
       <!-- Top Control Bar -->
@@ -46,7 +54,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               [attr.aria-pressed]="scope() === 'spain_ccaa'"
               class="atlas-option"
             >
-              España · 19 CCAA
+              España · 19 territorios
             </button>
             <button
               type="button"
@@ -54,7 +62,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
               [attr.aria-pressed]="scope() === 'europe'"
               class="atlas-option"
             >
-              Europa · Países UE
+              Europa · 16 países
             </button>
             </div>
           </div>
@@ -95,15 +103,26 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
       @if (reviewAccessRequired()) {
         <p role="status" class="rounded-lg border border-current p-3 text-sm">
-          This interface is public. Live data and interactive features require reviewer access.
-          <a class="font-semibold underline" href="/_preview/login">Sign in as reviewer</a>
+          Esta consulta requiere acceso autorizado.
+          <a class="font-semibold underline" href="/_preview/login">Iniciar sesión</a>
         </p>
       } @else if (errorMessage(); as err) {
         <div role="alert" class="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-900">
-          {{ err }}
+          {{ err }} <button class="underline" (click)="loadData()">Reintentar</button>
         </div>
       }
 
+      @if (summary(); as sum) {
+        <div class="coverage">
+          <strong>{{ sum.ranking.length }} de {{ scope() === 'europe' ? 16 : 19 }} territorios con datos</strong>
+          <span>{{ currentIndicatorDef()?.source }}</span>
+          @if (missing().length) { <span>Sin datos · {{ missing().join(', ') }}</span> }
+          @if (sum.selected_year >= 2026) { <span>Periodo parcial · datos disponibles hasta la última actualización</span> }
+          @if (selectedIndicator() === 'housing_effort_ratio') {
+            <span>Índice relativo calculado con el IPV dividido por el salario anual y multiplicado por 10.000. No mide la parte del sueldo destinada a vivienda.</span>
+          }
+        </div>
+      }
       <!-- Main Map + Ranking Grid -->
       <div class="atlas-workspace">
         <div class="atlas-map-panel min-w-0 space-y-3">
@@ -120,6 +139,15 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             </div>
           </div>
 
+          @if (geojson(); as data) {
+            <label class="flex flex-wrap gap-2 items-center text-sm">Territorio seleccionado
+              <select class="atlas-select" aria-label="Territorio seleccionado" (change)="selectRegion($any($event.target).value)">
+                @for (f of data.geojson.features; track f.properties['region_code']) {
+                  <option [selected]="f.properties['region_code'] === selectedRegionCode()" [value]="f.properties['region_code']">{{ f.properties['region_name'] }}{{ f.properties['value'] == null ? ' · Sin datos' : '' }}</option>
+                }
+              </select>
+            </label>
+          }
           <app-choropleth-map
             [geojson]="geojson()?.geojson ?? null"
             [scope]="scope()"
@@ -156,7 +184,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             <span class="text-[11px] font-mono-num text-slate-400">{{ summary()?.unit }}</span>
           </div>
 
-          @if (!summary()) {
+          @if (!summary() && !errorMessage() && !reviewAccessRequired()) {
             <div class="space-y-2 animate-pulse">
               @for (r of [1, 2, 3, 4, 5, 6]; track r) {
                 <div class="h-8 rounded bg-slate-800/70"></div>
@@ -200,10 +228,42 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
         </div>
       </div>
 
+      @if (summary(); as sum) {
+        <section class="comparison" aria-label="Comparación territorial">
+          <div class="compare-controls">
+            <label>{{ regionName() }} frente a
+              <select class="atlas-select" aria-label="Comparar con" (change)="choosePeer($event)">
+                <option value="" [selected]="!peer()">Elige otro territorio</option>
+                @for (row of sum.ranking; track row.region_code) {
+                  @if (row.region_code !== selectedRegionCode()) {
+                    <option [value]="row.region_code" [selected]="peer() === row.region_code">{{ row.region_name }}</option>
+                  }
+                }
+              </select>
+            </label>
+            @if (selectedPoint(); as point) {
+              @if (peerPoint(); as other) {
+                <strong>{{ other.region_name }} · {{ other.value | number:'1.0-2' }} {{ sum.unit }}</strong>
+                <span>Diferencia · {{ point.value > other.value ? '+' : '' }}{{ point.value - other.value | number:'1.0-2' }} {{ sum.unit === '%' ? 'puntos porcentuales' : sum.unit }}</span>
+              }
+              <button type="button" class="atlas-option explain" (click)="ask()" [disabled]="asking()">{{ asking() ? 'Consultando…' : 'Preguntar sobre estos datos' }}</button>
+            }
+          </div>
+          <div aria-live="polite">
+            @if (answer(); as result) {
+              <p class="mt-3"><strong>{{ result.provider_mode === 'deterministic-nl2sql' ? 'Consulta local sin IA' : 'Respuesta de IA' }}</strong> · {{ result.provider_mode === 'deterministic-nl2sql' ? (result.demo_quota_remaining === 0 ? 'Cuota de IA agotada. Se muestran los datos verificados del atlas.' : 'El asistente de IA no está disponible. Consulta verificada con los datos del atlas.') : result.answer }}</p>
+              <p>{{ regionName() }} · {{ selectedPoint()?.value | number:'1.0-2' }} {{ sum.unit }}
+                @if (peerPoint(); as second) { · {{ second.region_name }} · {{ second.value | number:'1.0-2' }} {{ sum.unit }} }</p>
+              <details><summary>Ver consulta SQL y comprobar los datos</summary><pre class="whitespace-pre-wrap break-all">{{ result.generated_sql }}</pre></details>
+            }
+            @if (askError()) { <p>{{ askError() }}</p> }
+          </div>
+        </section>
+      }
       <!-- KPI Strip -->
       <div class="atlas-notes grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="atlas-note atlas-note-lilac">
-          <div class="text-xs text-slate-400">Referencia Media ({{ scope() === 'spain_ccaa' ? 'España' : 'UE' }})</div>
+          <div class="text-xs text-slate-400">{{ referenceLabel() }}</div>
           <div class="mt-1 text-xl font-bold font-mono-num">
             {{ summary()?.national_or_eu_avg !== null && summary()?.national_or_eu_avg !== undefined ? (summary()!.national_or_eu_avg! | number: '1.0-2') : '—' }}
             <span class="text-xs font-normal text-slate-400">{{ summary()?.unit }}</span>
@@ -223,7 +283,8 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
 
         <div class="atlas-note atlas-note-peach">
           <div class="flex items-center justify-between text-xs text-slate-400">
-            <span>Región bajo el punto del mapa</span>
+            <span>Consulta geográfica</span>
+            @if (scope() === 'spain_ccaa') {
             <button
               type="button"
               (click)="lookupPoint({ lat: 40.42, lon: -3.70 })"
@@ -231,6 +292,7 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             >
               Consultar Madrid
             </button>
+            }
           </div>
           @if (spatialLookup(); as geoHit) {
             <div class="mt-1 text-base font-semibold">
@@ -253,12 +315,16 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
           <div>
             <h2 class="text-base font-semibold text-white">Evolución por año</h2>
             <p class="text-[11px] text-slate-400">
-              {{ selectedPoint()?.region_name || selectedRegionCode() }} frente a otros territorios y la referencia.
+              {{ selectedPoint()?.region_name || selectedRegionCode() }} {{ peerPoint() ? 'y ' + peerPoint()!.region_name : 'y territorios destacados' }}
             </p>
           </div>
           <span class="text-xs font-mono-num text-slate-400">{{ summary()?.indicator_label }}</span>
         </div>
-        <app-echart-panel [option]="trendChartOption()" [height]="265" />
+        @defer (on viewport) {
+          <app-echart-panel [option]="trendChartOption()" [height]="265" />
+        } @placeholder {
+          <div style="height:265px" aria-busy="true"></div>
+        } @error { <p>No se pudo cargar el gráfico. Recarga la página para volver a intentarlo.</p> }
       </div>
     </div>
   `,
@@ -288,7 +354,7 @@ export class AtlasPageComponent implements OnInit {
   readonly selectedPoint = computed(() => {
     const sum = this.summary();
     if (!sum) return null;
-    return sum.ranking.find((r) => r.region_code === this.selectedRegionCode()) ?? sum.ranking[0] ?? null;
+    return sum.ranking.find((r) => r.region_code === this.selectedRegionCode()) ?? null;
   });
 
   readonly trendChartOption = computed<echarts.EChartsOption>(() => {
@@ -298,7 +364,9 @@ export class AtlasPageComponent implements OnInit {
     }
     const years = Array.from(new Set(sum.series.map((s) => s.year))).sort((a, b) => a - b);
     const byRegion = new Map<string, { name: string; vals: Map<number, number> }>();
+    const visible = new Set([this.selectedRegionCode(), 'ES00', ...(this.peer() ? [this.peer()] : sum.ranking.slice(0, 3).map(row => row.region_code))]);
     for (const pt of sum.series) {
+      if (!visible.has(pt.region_code)) continue;
       if (!byRegion.has(pt.region_code)) {
         byRegion.set(pt.region_code, { name: pt.region_name, vals: new Map() });
       }
@@ -309,7 +377,7 @@ export class AtlasPageComponent implements OnInit {
     const series = Array.from(byRegion.entries()).map(([code, entry], idx) => ({
       name: entry.name,
       type: 'line' as const,
-      smooth: true,
+      smooth: false,
       data: years.map((y) => entry.vals.get(y) ?? null),
       lineStyle: {
         width: code === this.selectedRegionCode() ? 3 : 1.8,
@@ -347,6 +415,7 @@ export class AtlasPageComponent implements OnInit {
 
   ngOnInit(): void {
     void this.initData();
+    void this.loadData();
   }
 
   private async initData(): Promise<void> {
@@ -356,7 +425,6 @@ export class AtlasPageComponent implements OnInit {
     } catch {
       // Fallback handled on main indicator load
     }
-    await this.loadData();
   }
 
   setScope(scope: ScopeType): void {
@@ -382,14 +450,17 @@ export class AtlasPageComponent implements OnInit {
   }
 
   selectRegion(code: string): void {
+    this.resetAnswer();
+    this.clearLookup();
+    if (this.peer() === code) this.peer.set(this.selectedPoint()?.region_code ?? '');
     this.selectedRegionCode.set(code);
-    void this.loadData();
   }
 
   async lookupPoint(coords: { lat: number; lon: number }): Promise<void> {
+    const id = ++this.lookupVersion;
     try {
       const res = await this.api.lookupPoint(coords.lat, coords.lon);
-      this.spatialLookup.set(res);
+      if (id === this.lookupVersion) this.spatialLookup.set(res);
     } catch {
       // Offshore or unseeded coordinate clicks are ignored cleanly
     }
@@ -403,31 +474,98 @@ export class AtlasPageComponent implements OnInit {
 
   readonly reviewAccessRequired = signal(false);
 
+  private version = 0;
+  private lookupVersion = 0;
+  private askVersion = 0;
+  readonly peer = signal('');
+  readonly peerPoint = computed(() => this.summary()?.ranking.find(row => row.region_code === this.peer()));
+  readonly referenceLabel = computed(() => this.scope() === 'europe'
+    ? 'Media simple de los países con datos'
+    : this.summary()?.series.some(row => row.region_code === 'ES00' && row.year === this.summary()?.selected_year)
+      ? 'España' : 'Media simple de los territorios con datos');
+  readonly missing = computed(() => this.geojson()?.geojson.features
+    .filter(f => f.properties['value'] == null).map(f => String(f.properties['region_name'])) ?? []);
+  readonly regionName = computed(() => this.selectedPoint()?.region_name ??
+    String(this.geojson()?.geojson.features.find(f => f.properties['region_code'] === this.selectedRegionCode())?.properties['region_name'] ?? this.selectedRegionCode()));
+  readonly answer = signal<CopilotAskResponse | null>(null);
+  readonly asking = signal(false);
+  readonly askError = signal('');
+
+  private clearLookup(): void {
+    this.lookupVersion++;
+    this.spatialLookup.set(null);
+  }
+
+  private resetAnswer(): void {
+    this.askVersion++;
+    this.answer.set(null);
+    this.askError.set('');
+    this.asking.set(false);
+  }
+
+  choosePeer(event: Event): void {
+    this.resetAnswer();
+    this.peer.set((event.target as HTMLSelectElement).value);
+  }
+
+  async ask(): Promise<void> {
+    const sum = this.summary();
+    const point = this.selectedPoint();
+    if (!sum || !point || this.asking()) return;
+    this.resetAnswer();
+    const id = this.askVersion;
+    this.asking.set(true);
+    const other = this.peerPoint();
+    const target = point.region_name + ' (' + point.value + ' ' + sum.unit + ')' +
+      (other ? ' y ' + other.region_name + ' (' + other.value + ' ' + sum.unit + ')' : '');
+    try {
+      const result = await this.api.askAgent(
+        'Consulta ' + sum.indicator_label + ' (' + sum.indicator + ') en ' + sum.selected_year + ' para ' + target + '. Devuelve region_name, year y el indicador. Explica la comparación en español sin atribuir causas.',
+        this.scope());
+      if (id !== this.askVersion) return;
+      const matches = [point, ...(other ? [other] : [])].every(item =>
+        result.rows.some(row => row['region_name'] === item.region_name && Number(row['year']) === sum.selected_year &&
+          row[sum.indicator] != null && Math.abs(Number(row[sum.indicator]) - item.value) < 0.01));
+      if (matches) this.answer.set(result);
+      else this.askError.set('La consulta no coincide con la selección. Usa las cifras verificadas del mapa.');
+    } catch (e) {
+      if (id === this.askVersion) this.askError.set(e instanceof HttpErrorResponse && e.status === 429
+        ? 'Se ha alcanzado el límite de consultas. Puedes seguir comparando territorios.'
+        : 'No se pudo consultar el asistente. El mapa y la comparación siguen disponibles.');
+    } finally {
+      if (id === this.askVersion) this.asking.set(false);
+    }
+  }
+
   async loadData(): Promise<void> {
+    const id = ++this.version;
+    this.resetAnswer();
+    this.clearLookup();
     this.errorMessage.set(null);
+    this.reviewAccessRequired.set(false);
     const sc = this.scope();
     const ind = this.selectedIndicator();
     const yr = this.selectedYear();
-    const selCode = this.selectedRegionCode();
-
+    this.summary.set(null);
+    this.geojson.set(null);
     try {
       const [sum, gj] = await Promise.all([
-        this.api.fetchIndicators(sc, ind, yr, [selCode]),
+        this.api.fetchIndicators(sc, ind, yr, ['ALL']),
         this.api.fetchGeoJson(sc, ind, yr),
       ]);
-      // Reload series including top 3 + selected + ES00 cleanly
-      const topCodes = Array.from(new Set([selCode, ...sum.ranking.slice(0, 3).map((r) => r.region_code)]));
-      const enriched = await this.api.fetchIndicators(sc, ind, sum.selected_year, topCodes);
-      this.summary.set(enriched);
-      this.selectedYear.set(enriched.selected_year);
+      if (id !== this.version) return;
+      if (sum.selected_year !== gj.year) throw new Error('Year mismatch');
+      if (!sum.ranking.some(row => row.region_code === this.peer())) this.peer.set('');
+      this.summary.set(sum);
+      this.selectedYear.set(sum.selected_year);
       this.geojson.set(gj);
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401 &&
-          err.error?.error === 'review_access_required') {
+      if (id !== this.version) return;
+      if (err instanceof HttpErrorResponse && err.status === 401) {
         this.reviewAccessRequired.set(true);
         return;
       }
-      this.errorMessage.set(err instanceof Error ? err.message : 'Unable to reach DataAtlas API');
+      this.errorMessage.set('No se pudieron cargar los datos.');
     }
   }
 }

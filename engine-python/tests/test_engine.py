@@ -12,7 +12,7 @@ from app.config import Settings, get_settings
 from app.main import app
 from app.models import CopilotAskRequest
 from app.services.data_store import DataStoreService, sanitize_spreadsheet_cell
-from app.services.nl2sql_service import Nl2SqlService
+from app.services.nl2sql_service import Nl2SqlService, translate_question_to_sql
 
 client = TestClient(app)
 
@@ -218,3 +218,25 @@ def test_sql_verify_and_regional_ai_compare_and_regression_explain() -> None:
     reg_body = reg_ai.json()
     assert len(reg_body["outliers"]) >= 2
     assert reg_body["r_squared"] is not None
+
+
+def test_atlas_all_series_and_missing_salary() -> None:
+    params = {"scope": "spain_ccaa", "indicator": "avg_annual_salary_eur", "year": 2024, "regions": "ALL"}
+    data = client.get("/engine/indicators", params=params).json()
+    codes = {row["region_code"] for row in data["series"] if row["year"] == 2024}
+    assert {"ES00", "ES30", "ES51", "ES70"} <= codes
+    assert codes == {row["region_code"] for row in data["ranking"]} | {"ES00"}
+    assert codes.isdisjoint({"ES63", "ES64"})
+
+
+def test_atlas_query_keeps_scope_metric_and_year() -> None:
+    sql, _, _, metric = translate_question_to_sql(
+        "Consulta Población (population) en 2018 para País Vasco.", "spain_ccaa"
+    )
+    assert metric == "population"
+    assert "spain_ccaa_metrics" in sql and "year = 2018" in sql
+    sql, _, _, metric = translate_question_to_sql(
+        "Consulta PIB (gdp_per_capita_usd) en 2025 para Alemania.", "europe"
+    )
+    assert metric == "gdp_per_capita_usd"
+    assert "europe_macro_metrics" in sql and "year = 2025" in sql

@@ -24,6 +24,12 @@ import { GeoJsonFeatureCollection, ScopeType } from '../core/models';
     >
       <div #mapHost class="w-full h-full"></div>
 
+      @if (scope() === 'spain_ccaa' && !webglUnavailable()) {
+        <div class="absolute bottom-2 left-2 z-10 flex gap-1 text-xs text-[#281a42]">
+          <button type="button" class="rounded bg-white px-2 py-2 shadow" (click)="fitScopeBounds(scope())">Península e islas Baleares</button>
+          <button type="button" class="rounded bg-white px-2 py-2 shadow" (click)="showIslands()">Canarias</button>
+        </div>
+      }
       @if (webglUnavailable()) {
         <div
           class="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-[#475569] bg-[#ebf2f5]"
@@ -38,9 +44,9 @@ import { GeoJsonFeatureCollection, ScopeType } from '../core/models';
         >
           <div class="font-semibold text-[#12263a]">{{ info.name }} ({{ info.code }})</div>
           <div class="text-[#0d7480] font-semibold font-mono-num mt-0.5">
-            {{ info.value !== null ? info.value.toLocaleString() : 'N/A' }} {{ unit() }}
+            {{ info.value !== null ? info.value.toLocaleString('es-ES') : 'Sin datos' }} {{ unit() }}
             @if (info.rank) {
-              <span class="text-[#475569]"> · Rank #{{ info.rank }}</span>
+              <span class="text-[#475569]"> · Puesto {{ info.rank }}</span>
             }
           </div>
         </div>
@@ -64,7 +70,9 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
 
   private map: maplibregl.Map | null = null;
   private loaded = false;
+  private rendered: GeoJsonFeatureCollection | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private previousSelection = "";
   private lastFittedScope: ScopeType | null = null;
 
   constructor() {
@@ -72,12 +80,19 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
       const gj = this.geojson();
       const sc = this.scope();
       const sel = this.selectedRegionCode();
-      if (this.map && this.loaded && gj) {
+      if (this.map && this.loaded) {
         const src = this.map.getSource('regions') as maplibregl.GeoJSONSource | undefined;
-        if (src) {
-          src.setData(gj as unknown as Parameters<maplibregl.GeoJSONSource['setData']>[0]);
+        if (src && gj !== this.rendered) {
+          this.rendered = gj;
+          this.hoveredInfo.set(null);
+          src.setData((gj ?? {type: "FeatureCollection", features: []}) as unknown as Parameters<maplibregl.GeoJSONSource['setData']>[0]);
         }
         if (this.map.getLayer('regions-selected')) {
+          if (this.previousSelection !== sel && sc === 'spain_ccaa') {
+            if (sel === 'ES70') this.showIslands();
+            else if (this.previousSelection === 'ES70') this.fitScopeBounds(sc);
+          }
+          this.previousSelection = sel;
           this.map.setFilter('regions-selected', ['==', ['get', 'region_code'], sel]);
         }
         if (this.lastFittedScope !== sc) {
@@ -121,6 +136,7 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
       this.loaded = true;
       const initialGeo: GeoJsonFeatureCollection = this.geojson() ?? { type: 'FeatureCollection', features: [] };
 
+      this.rendered = this.geojson();
       this.map.addSource('regions', {
         type: 'geojson',
         data: initialGeo as unknown as Parameters<maplibregl.GeoJSONSource['setData']>[0],
@@ -132,6 +148,7 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
         source: 'regions',
         paint: {
           'fill-color': [
+            'case', ['==', ['get', 'value'], null], '#d1cec6', [
             'interpolate',
             ['linear'],
             ['coalesce', ['get', 'intensity'], 0],
@@ -142,7 +159,7 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
             0.7,
             '#9469cb',
             1.0,
-            '#522781',
+            '#522781'],
           ],
           'fill-opacity': 0.9,
         },
@@ -207,7 +224,11 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
     this.resizeObserver.observe(el);
   }
 
-  private fitScopeBounds(scope: ScopeType): void {
+  showIslands(): void {
+    this.map?.fitBounds([[-18.3, 27.5], [-13.25, 29.5]], { padding: 28, duration: 0 });
+  }
+
+  fitScopeBounds(scope: ScopeType): void {
     if (!this.map) return;
     if (scope === 'europe') {
       this.map.fitBounds(
@@ -215,15 +236,15 @@ export class ChoroplethMapComponent implements AfterViewInit, OnDestroy {
           [-10.5, 35.0],
           [30.5, 68.5],
         ],
-        { padding: 24, duration: 400 },
+        { padding: { top: 16, right: 16, bottom: 46, left: 16 }, duration: 0 },
       );
     } else {
       this.map.fitBounds(
         [
-          [-16.5, 27.6],
+          [-9.6, 35.1],
           [4.5, 43.9],
         ],
-        { padding: 24, duration: 400 },
+        { padding: { top: 16, right: 16, bottom: 46, left: 16 }, duration: 0 },
       );
     }
   }

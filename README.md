@@ -8,7 +8,15 @@ Compare wages, employment and housing prices across Spanish regions and European
 
 ## What to try
 
-Open the atlas, click Madrid, change the year and download the result. The source page links to the original tables and shows the date of the bundled data.
+Select Madrid on the map and choose Cataluña in **Comparar con**. The atlas shows the signed difference and both time series. Change the year, export CSV or Excel, or ask a question about the current selection. The source page links to the original tables and shows the date of the bundled data.
+
+### Reading the numbers
+
+- The atlas ships with historical snapshots. Coverage changes with the measure and year. Missing observations stay blank. The 2024 salary series covers 17 of 19 territories, excluding Ceuta and Melilla. Treat current-year aggregates as provisional.
+- Spain uses its national observation when available. The European reference is the simple mean of reporting countries in this sample (up to 16), not an official EU aggregate.
+- The relative housing index is the house price index divided by annual pay and multiplied by 10,000. It does not measure rent or mortgage payments as a share of income.
+- The chart requests all annual series once with `regions=ALL`. Switching territory or comparison partner reuses the loaded series. The optional geographic point lookup still runs on a map click.
+- The assistant checks query rows against the selected year, territory and indicator before showing an answer. When the AI quota is unavailable, the local DuckDB query is labelled separately. Check the underlying figures before relying on model-generated explanations.
 
 ## How it works
 
@@ -41,7 +49,7 @@ See [Functional Spec](docs/SPEC.md), [Architecture & ADRs](docs/architecture.md)
 
 ## Key Capabilities
 
-- **Interactive Vector Choropleth Atlas (`/atlas`)**: MapLibre GL JS rendering EC GISCO NUTS-2 (`19` Spanish Autonomous Communities) and NUTS-0 (`16` European countries) over official salaries (`INE EAES`), housing prices (`INE IPV` / `Eurostat prc_hpi_a`), unemployment (`INE EPA` / `Eurostat une_rt_a`), GDP per capita (`Eurostat` / `World Bank`), CPI, population, and computed **Housing Effort Ratio**.
+- **Interactive Vector Choropleth Atlas (`/atlas`)**: MapLibre GL JS rendering EC GISCO NUTS-2 (`19` Spanish territories) and NUTS-0 (`16` European countries) over official salaries (`INE EAES`), housing prices (`INE IPV` / `Eurostat prc_hpi_a`), unemployment (`INE EPA` / `Eurostat une_rt_a`), GDP per capita (`Eurostat` / `World Bank`), CPI, population, and computed **relative housing index**.
 - **PostGIS Spatial Queries (`/api/v1/geo/lookup`)**: Coordinate clicks trigger real **PostGIS `ST_Contains(geom_postgis, ST_SetSRID(ST_Point(lon, lat), 4326))`** + `ST_Area` queries backed by GIST spatial indexes.
 - **Dynamic Correlation & Chart Builder (`/builder`)**: Interactive scatter/bar analysis with computed **Pearson `r`**, regression slope, regional quadrants, and Demo JWT PostgreSQL report persistence.
 - **AI NL→SQL & Zero-Trust DuckDB Studio (`/sql-copilot`)**: Bilingual ES/EN translator (`OpenRouter :free` / BYOK + deterministic fallback) feeding **dual-layer sandboxed DuckDB**:

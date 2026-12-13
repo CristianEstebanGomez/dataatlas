@@ -4,7 +4,7 @@
 
 .atlas-layout {
   display: grid;
-  gap: clamp(14px, 2vw, 24px);
+  gap: 16px;
 }
 
 .atlas-hero {
@@ -15,7 +15,7 @@
   align-items: center;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, .68fr);
   gap: clamp(24px, 5vw, 80px);
-  padding: clamp(20px, 3vw, 42px);
+  padding: clamp(14px, 1.6vw, 24px);
   background: #281a42;
   color: #fffaf0;
   border-radius: 22px 22px 22px 4px;
@@ -34,7 +34,7 @@
 
 .atlas-intro h1 {
   margin: 0 0 9px;
-  font-size: clamp(2rem, 4.1vw, 4.4rem);
+  font-size: clamp(2rem, 3.2vw, 3.4rem);
   line-height: 1.02;
   letter-spacing: -.035em;
   font-weight: 700;
@@ -42,7 +42,7 @@
 }
 
 .atlas-intro p {
-  max-width: 39ch;
+  max-width: 55ch;
   color: #e7dff0;
   font-size: clamp(1rem, 1.5vw, 1.2rem);
 }
@@ -51,7 +51,7 @@
   min-width: 0;
   justify-self: end;
   width: min(100%, 24rem);
-  padding: clamp(13px, 1.8vw, 22px);
+  padding: 12px 20px;
   clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
   border-radius: 10px 0 10px 10px;
   background: #e4efba;
@@ -153,7 +153,7 @@
 .atlas-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: clamp(14px, 2vw, 24px);
+  gap: 16px;
 }
 
 .atlas-map-panel,
@@ -213,4 +213,26 @@
   .atlas-filter, .atlas-select { width: 100%; }
   .atlas-option { min-height: 40px; }
   .atlas-segments .atlas-option { min-height: 40px; }
+}
+
+.coverage, .compare-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.coverage { color: #514460; font-size: .87rem; }
+.coverage strong { color: #402556; }
+.comparison { padding: 16px; background: #e4efba; color: #24311e; border-radius: 12px 3px; }
+.compare-controls label { font-weight: 650; }
+.compare-controls select { margin-left: 6px; }
+.compare-controls .explain { margin-left: auto; background: #35204f; color: #fff; padding-inline: 16px; }
+.atlas-layout :focus-visible { outline: 3px solid #98631b; outline-offset: 2px; }
+.atlas-ranking .text-xs { font-size: .88rem; }
+.atlas-rank-row .text-\[10px\] { font-size: .75rem; }
+.atlas-ranking .text-slate-400, .atlas-trend .text-slate-400 { color: #d7cded; }
+.atlas-note .text-slate-400 { font-size: .8rem; }
+@media (max-width: 767px) {
+  .atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .atlas-segments { display: grid; grid-template-columns: 1fr 1fr; }
+  .atlas-years { flex-wrap: nowrap; overflow-x: auto; }
+  .atlas-years .atlas-option { flex: 1; justify-content: center; padding-inline: 4px; font-size: .77rem; }
+  .compare-controls label, .compare-controls select, .compare-controls .explain { width: 100%; margin: 0; justify-content: center; }
+  .atlas-ranking .overflow-y-auto { max-height: 270px; }
+  .atlas-fact { width: 100%; }
 }

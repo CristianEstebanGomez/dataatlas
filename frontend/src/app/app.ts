@@ -11,7 +11,7 @@ import { AtlasApiService } from './core/atlas-api.service';
     <div class="min-h-screen flex flex-col bg-[#f7f9fa] text-[#12263a]">
       <header class="sticky top-0 z-30 border-b border-[#d8e2e7] bg-white/95 backdrop-blur">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-4 min-w-0">
+          <div class="flex flex-wrap items-center gap-4 max-sm:gap-2 min-w-0">
             <a routerLink="/atlas" class="flex items-center gap-2.5 group shrink-0">
               <div class="w-8 h-8 rounded-lg bg-[#12263a] text-white flex items-center justify-center font-display font-bold text-sm tracking-tight">
                 DA
@@ -39,7 +39,7 @@ import { AtlasApiService } from './core/atlas-api.service';
                 routerLinkActive="!bg-[#e0f2f1] !text-[#0b5e68] !border-[#b2dfdb]"
                 class="px-3 py-1.5 rounded-lg border border-transparent text-[#475569] hover:text-[#12263a] hover:bg-[#edf2f5] transition-colors whitespace-nowrap"
               >
-                Comparar indicadores
+                Comparar
               </a>
               <a
                 routerLink="/sql-copilot"
@@ -58,7 +58,7 @@ import { AtlasApiService } from './core/atlas-api.service';
             </nav>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="max-sm:absolute max-sm:top-3 max-sm:right-4 flex flex-wrap items-center gap-2 text-xs">
             @if (api.demoToken()) {
               <button
                 type="button"
@@ -102,6 +102,9 @@ export class AppComponent {
     this.loggingIn.set(true);
     try {
       await this.api.ensureDemoLogin();
+    } catch {
+      this.api.logoutDemo();
+      window.location.assign('/_preview/login');
     } finally {
       this.loggingIn.set(false);
     }

@@ -8,7 +8,13 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
+import { init, use, type ECharts } from 'echarts/core';
+import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+use([BarChart, LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 @Component({
   selector: 'app-echart-panel',
@@ -17,11 +23,11 @@ import * as echarts from 'echarts';
   template: `<div #host class="w-full" [style.height.px]="height()"></div>`,
 })
 export class EchartPanelComponent implements AfterViewInit, OnDestroy {
-  readonly option = input.required<echarts.EChartsOption>();
+  readonly option = input.required<EChartsOption>();
   readonly height = input<number>(280);
   readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
 
-  private chart: echarts.ECharts | null = null;
+  private chart: ECharts | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
@@ -35,7 +41,7 @@ export class EchartPanelComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     const el = this.host().nativeElement;
-    this.chart = echarts.init(el);
+    this.chart = init(el);
     this.chart.setOption(this.option(), { notMerge: true });
     this.resizeObserver = new ResizeObserver(() => this.chart?.resize());
     this.resizeObserver.observe(el);
