@@ -1,14 +1,20 @@
-# DataAtlas — Public Data, Spatial Intelligence & DuckDB Studio
+# DataAtlas · Regional economics on an interactive map
 
-**[Open the live app ↗](https://dataatlas.34-175-61-238.sslip.io/atlas)**
+**[Open DataAtlas ↗](https://dataatlas.34-175-61-238.sslip.io/atlas)** · [Mobile view](docs/screenshots/phone.jpg) · [Architecture](#architecture) · [Run locally](#quickstart-docker-compose) · [Deployment](docs/release.md)
 
-Open the app and try its AI assistant without an account. [Reviewer sign-in](https://dataatlas.34-175-61-238.sslip.io/_preview/login) is available for restricted features.
+[![CI on main](https://github.com/CristianEstebanGomez/dataatlas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CristianEstebanGomez/dataatlas/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-245650)](LICENSE)
 
-Compare wages, employment and housing prices across Spanish regions and European countries using public statistics.
+Compare salaries, housing and employment across Spain and Europe with public statistics, MapLibre, PostGIS and DuckDB.
 
-## What to try
+[![Spanish salary map with regional rankings and annual filters](docs/screenshots/overview.jpg)](https://dataatlas.34-175-61-238.sslip.io/atlas)
 
-Select Madrid on the map and choose Cataluña in **Comparar con**. The atlas shows the signed difference and both time series. Change the year, export CSV or Excel, or ask a question about the current selection. The source page links to the original tables and shows the date of the bundled data.
+## How much did average pay differ between Madrid and Cataluña in 2024?
+
+Choose **Salario Medio Anual**, select **Madrid** on the map and set **Comparar con** to **Cataluña**. Check the difference, then change the year. Switch to **Europa** to compare countries.
+
+**Data boundary.** The interface is in Spanish. Figures come from historical releases by INE, Eurostat and the World Bank. Open **Fuentes** to check coverage and publication dates.
+
+The public walkthrough needs no account. [Reviewer sign-in](https://dataatlas.34-175-61-238.sslip.io/_preview/login) unlocks restricted features. External AI responses depend on provider availability and quota.
 
 ### Reading the numbers
 
@@ -31,7 +37,7 @@ Select Madrid on the map and choose Cataluña in **Comparar con**. The atlas sho
 ```mermaid
 flowchart LR
     UI["Angular 21 Studio\nMapLibre GL Choropleth · ECharts · Apollo"]
-    GW["Spring Boot 4.1 Gateway (Java 21)\nREST · GraphQL @BatchMapping · Demo JWT · RateLimit"]
+    GW["Spring Boot 4.1 Gateway (Java 21)\nREST · GraphQL @BatchMapping · JWT · RateLimit"]
     PY["FastAPI Engine (Python 3.12)\nDuckDB · Polars · sqlglot AST · OpenPyXL · OpenRouter :free"]
     PG[("PostGIS 16-3.5 (ARM64/AMD64)\nST_Contains Spatial · Saved Reports · Ingestion Audit")]
     RD[("Redis 7\nRate Limiting · Query Cache · Daily Quotas")]
@@ -43,7 +49,7 @@ flowchart LR
     PY <--> RD
 ```
 
-See [Functional Spec](docs/SPEC.md), [Architecture & ADRs](docs/architecture.md), [Security Policy](SECURITY.md), [Zero-Cost Deploy Guide](docs/deploy-free.md), and [Open Source Licenses](docs/LICENSES.md).
+See [Functional Spec](docs/SPEC.md), [Architecture & ADRs](docs/architecture.md), [Security Policy](SECURITY.md), [Alternative hosting guide](docs/deploy-free.md), and [Open Source Licenses](docs/LICENSES.md).
 
 ---
 
@@ -51,7 +57,7 @@ See [Functional Spec](docs/SPEC.md), [Architecture & ADRs](docs/architecture.md)
 
 - **Interactive Vector Choropleth Atlas (`/atlas`)**: MapLibre GL JS rendering EC GISCO NUTS-2 (`19` Spanish territories) and NUTS-0 (`16` European countries) over official salaries (`INE EAES`), housing prices (`INE IPV` / `Eurostat prc_hpi_a`), unemployment (`INE EPA` / `Eurostat une_rt_a`), GDP per capita (`Eurostat` / `World Bank`), CPI, population, and computed **relative housing index**.
 - **PostGIS Spatial Queries (`/api/v1/geo/lookup`)**: Coordinate clicks trigger real **PostGIS `ST_Contains(geom_postgis, ST_SetSRID(ST_Point(lon, lat), 4326))`** + `ST_Area` queries backed by GIST spatial indexes.
-- **Dynamic Correlation & Chart Builder (`/builder`)**: Interactive scatter/bar analysis with computed **Pearson `r`**, regression slope, regional quadrants, and Demo JWT PostgreSQL report persistence.
+- **Dynamic Correlation & Chart Builder (`/builder`)**: Interactive scatter/bar analysis with computed **Pearson `r`**, regression slope, regional quadrants, and JWT PostgreSQL report persistence.
 - **AI NL→SQL & Zero-Trust DuckDB Studio (`/sql-copilot`)**: Bilingual ES/EN translator (`OpenRouter :free` / BYOK + deterministic fallback) feeding **dual-layer sandboxed DuckDB**:
   - `sqlglot` AST allowlisting (single `SELECT` over curated views, zero file/HTTP table functions, `LIMIT <= 200`).
   - Locked DuckDB (`enable_external_access = false`, `lock_configuration = true`, `256MB` cap, `3s` timeout).
@@ -72,7 +78,7 @@ Optional OpenTelemetry LGTM stack (`Grafana` at `http://localhost:3000`):
 docker compose --profile obs up -d
 ```
 
-Zero-cost production overlay (Oracle Cloud Always Free ARM64 + Caddy HTTPS):
+Production overlay with Caddy HTTPS:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 ```
@@ -85,7 +91,7 @@ Endpoints:
 
 ---
 
-## Verified Screenshots
+## Feature gallery
 
 - Spatial Atlas & MapLibre: [`docs/screenshots/atlas.png`](docs/screenshots/atlas.png)
 - Correlation Builder & Saved Reports: [`docs/screenshots/builder.png`](docs/screenshots/builder.png)
