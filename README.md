@@ -35,19 +35,21 @@ The public walkthrough needs no account. [Reviewer sign-in](https://dataatlas.34
 ## Architecture
 
 ```mermaid
-flowchart LR
-    UI["Angular 21 Studio\nMapLibre GL Choropleth · ECharts · Apollo"]
-    GW["Spring Boot 4.1 Gateway (Java 21)\nREST · GraphQL @BatchMapping · JWT · RateLimit"]
-    PY["FastAPI Engine (Python 3.12)\nDuckDB · Polars · sqlglot AST · OpenPyXL · OpenRouter :free"]
-    PG[("PostGIS 16-3.5 (ARM64/AMD64)\nST_Contains Spatial · Saved Reports · Ingestion Audit")]
-    RD[("Redis 7\nRate Limiting · Query Cache · Daily Quotas")]
-
-    UI <-->|"REST / GraphQL"| GW
-    GW <-->|"HTTP + Resilience4j"| PY
-    GW <-->|"JDBC + Spatial GIST"| PG
-    GW <--> RD
-    PY <--> RD
+flowchart TD
+    UI["Angular · MapLibre and ECharts"] -->|REST and GraphQL| API["Spring Boot"]
+    API -->|Point lookup| GEO[("PostGIS · Region boundaries")]
+    API -->|Saved reports| DB[("PostgreSQL")]
+    API -->|HTTP| PY["FastAPI"]
+    PY -->|Indicators| Q["DuckDB and Polars"]
+    PY -->|SQL requests| V["SQLGlot · Read-only validation"]
+    V --> Q
+    Q -->|Read| P[("Parquet snapshots")]
+    S["INE · Eurostat · World Bank"] --> I["Ingestion pipeline"]
+    I --> P
+    PY -->|Selected observations| AI["AI explanation"]
 ```
+
+**What happens on a map click.** PostGIS identifies the region from the coordinates. The chart can reuse annual series already loaded for all regions. For custom queries, the [SQL validator](engine-python/app/services/sql_sandbox.py) checks the syntax tree and limits the result before execution. [See the map and query tests](tests/e2e/dataatlas.spec.ts).
 
 See [Functional Spec](docs/SPEC.md), [Architecture & ADRs](docs/architecture.md), [Security Policy](SECURITY.md), [Alternative hosting guide](docs/deploy-free.md), and [Open Source Licenses](docs/LICENSES.md).
 
